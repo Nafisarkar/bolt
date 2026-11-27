@@ -6,7 +6,7 @@ import Home from "./index.tsx";
 describe("Home", () => {
   it("renders the heading", () => {
     render(<Home />);
-    expect(screen.getByRole("heading", { name: "Home" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
   });
 });
 // @endif

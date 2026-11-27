@@ -3,7 +3,7 @@
 __PROJECT_DESCRIPTION__
 
 A React 19 single-page app built with Vite 8 and TypeScript. One strict tsconfig, a
-minimal entry (`src/main.tsx`), a demo component, and plain CSS. Biome, Tailwind CSS
+minimal entry (`src/main.tsx`), a landing page, and plain CSS. Biome, Tailwind CSS
 and Vitest are available as add-ons and disappear cleanly when not selected.
 
 ## Requirements
@@ -36,7 +36,7 @@ save.
 <!-- @endif -->
 └── src/
     ├── main.tsx            # StrictMode and createRoot entry
-    ├── App.tsx             # Counter demo component
+    ├── App.tsx             # Landing page
     ├── index.css           # Application styles
     <!-- @if vitest -->
     ├── App.test.tsx        # App heading test
@@ -70,7 +70,7 @@ save.
 
 Tailwind CSS v4 is wired through the `@tailwindcss/vite` plugin in `vite.config.ts`,
 and `src/index.css` starts with `@import "tailwindcss";`. The demo card in
-`src/App.tsx` uses utility classes; the rest of the stylesheet is plain CSS.
+`src/App.tsx` and the landing styles are scoped plain CSS classes, so the page looks the same with or without Tailwind selected.
 <!-- @endif -->
 
 <!-- @if vitest -->

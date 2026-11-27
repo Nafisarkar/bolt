@@ -1,25 +1,48 @@
-import { useState } from "react";
-
 export default function App() {
-  const [count, setCount] = useState(0);
-
   return (
-    <main className="app">
-      <h1>__PROJECT_TITLE__</h1>
-      <p className="muted">React 19 · Vite 8 · TypeScript</p>
-
-      <button type="button" onClick={() => setCount((value) => value + 1)}>
-        count is {count}
-      </button>
-
-      <p className="muted">
-        Edit <code>src/App.tsx</code> and save to reload.
-      </p>
-      // @if tailwind
-      <p className="mt-4 rounded-lg bg-slate-900 px-3 py-2 text-sm text-slate-100">
-        Tailwind CSS is wired up.
-      </p>
-      // @endif
+    <main className="landing">
+      <section className="landing-hero">
+        <div className="landing-container">
+          <p className="landing-eyebrow">Now in public beta</p>
+          <h1>Ship your next idea in minutes, not weeks.</h1>
+          <p className="landing-lede">
+            A fast, typed React starter with sensible defaults. Keep the boring parts and change
+            what matters.
+          </p>
+          <div className="landing-actions">
+            <a
+              className="button button-primary"
+              href="https://github.com/Nafisarkar/bolt"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Start building
+            </a>
+            <a
+              className="button"
+              href="https://github.com/Nafisarkar/bolt#add-ons-feature-packs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Explore features
+            </a>
+          </div>
+          <dl className="landing-stats">
+            <div>
+              <dt>Setup</dt>
+              <dd>&lt; 60s</dd>
+            </div>
+            <div>
+              <dt>Type safety</dt>
+              <dd>Strict</dd>
+            </div>
+            <div>
+              <dt>Config</dt>
+              <dd>Zero</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </main>
   );
 }

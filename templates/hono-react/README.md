@@ -52,7 +52,7 @@ The Worker therefore never serves HTML, and the client owns all UI routing.
 ├── drizzle/                # SQL migrations created by db:generate
 <!-- @endif -->
 ├── src/
-│   ├── App.tsx             # Calls /api/hello, counter, error fallback
+│   ├── App.tsx             # Landing page
 <!-- @if vitest -->
 │   ├── App.test.tsx        # Client test with a mocked fetch
 <!-- @endif -->
@@ -166,10 +166,10 @@ Worker dev server both pick up the plugin.
 <!-- @if vitest -->
 ## Testing
 
-Vitest runs client and Worker tests in one suite. `src/App.test.tsx` mocks `fetch`
-to cover the greeting and the API failure fallback; `worker/api.test.ts` exercises
-the Hono app through `app.request`. Client tests run in jsdom with
-`src/test/setup.ts`; the Worker tests need no runtime.
+Vitest runs client and Worker tests in one suite. `src/App.test.tsx` checks the
+landing page renders; `worker/api.test.ts` exercises the Hono app through
+`app.request`. Client tests run in jsdom with `src/test/setup.ts`; the Worker tests
+need no runtime.
 <!-- @endif -->
 
 ## Deploy

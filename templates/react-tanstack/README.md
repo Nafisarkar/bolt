@@ -39,8 +39,8 @@ Open <http://localhost:__PORT__> (the default is port 5173).
     ├── router.tsx          # Route tree, router instance, type registration
     ├── index.css           # Application styles
     └── routes/
-        ├── __root.tsx      # Heading, typed <Link> navigation, <Outlet />
-        ├── index.tsx       # "/" page with a counter
+        ├── __root.tsx      # Route layout with <Outlet />
+        ├── index.tsx       # "/" landing page
         <!-- @if vitest -->
         ├── index.test.tsx  # Home route test
         <!-- @endif -->
@@ -56,8 +56,8 @@ with `defaultPreload: "intent"`. A `declare module "@tanstack/react-router"` blo
 registers `router: typeof router`, which is what makes route paths type-safe.
 
 The root route uses `src/routes/__root.tsx` as its component and
-`src/routes/not-found.tsx` as `notFoundComponent`. The layout renders the heading,
-navigation with `activeProps`, and an `<Outlet />` for the active route.
+`src/routes/not-found.tsx` as `notFoundComponent`. The layout renders an `<Outlet />`
+for the active route.
 
 To add a page, create the component in `src/routes/`, declare a route, and add it to
 the tree:
@@ -100,8 +100,8 @@ No generated route files are involved — the route tree is the single source of
 ## Styling
 
 Tailwind CSS v4 is wired through the `@tailwindcss/vite` plugin in `vite.config.ts`,
-and `src/index.css` starts with `@import "tailwindcss";`. The Home page includes a
-Tailwind-styled note next to the plain CSS layout styles.
+and `src/index.css` starts with `@import "tailwindcss";`. The landing page uses scoped
+plain CSS classes, so it looks the same with or without Tailwind selected.
 <!-- @endif -->
 
 <!-- @if vitest -->

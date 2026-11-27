@@ -4,7 +4,7 @@ __PROJECT_DESCRIPTION__
 
 A React 19 single-page app using React Router 7 (`react-router-dom`) on Vite 8 with
 TypeScript. Routes are declared with `createBrowserRouter` and share a layout that
-renders a `NavLink` navigation and an `<Outlet />`.
+renders the matched route through an `<Outlet />`.
 
 ## Requirements
 
@@ -38,9 +38,9 @@ Open <http://localhost:__PORT__> (the default is port 5173).
     ├── router.tsx          # createBrowserRouter route table
     ├── index.css           # Application styles
     ├── layouts/
-    │   └── RootLayout.tsx  # Heading, NavLink navigation, <Outlet />
+    │   └── RootLayout.tsx  # Route layout with <Outlet />
     └── pages/
-        ├── Home.tsx        # "/" page with a counter
+        ├── Home.tsx        # "/" landing page
         <!-- @if vitest -->
         ├── Home.test.tsx   # Home test with MemoryRouter
         <!-- @endif -->
@@ -52,8 +52,7 @@ Open <http://localhost:__PORT__> (the default is port 5173).
 
 `src/router.tsx` declares a single root route with `RootLayout` as its element and
 three children: the index route (`Home`), `about`, and a `*` catch-all (`NotFound`).
-The layout renders the heading, two `NavLink`s with an active class, and an
-`<Outlet />` where the matched child renders.
+The layout renders an `<Outlet />` where the matched child renders.
 
 To add a page, create the component and add it to the `children` array:
 
@@ -75,7 +74,7 @@ export const router = createBrowserRouter([
 ```
 
 Because the route is a child of the layout, it renders inside the layout's
-`<Outlet />` and keeps the navigation.
+`<Outlet />`.
 
 ## Scripts
 
@@ -101,7 +100,7 @@ Because the route is a child of the layout, it renders inside the layout's
 
 Tailwind CSS v4 is wired through the `@tailwindcss/vite` plugin in `vite.config.ts`,
 and `src/index.css` starts with `@import "tailwindcss";`. Layout and page styles are
-plain CSS classes; the Home page adds a Tailwind-styled note.
+plain CSS classes shared by the layout and the landing page.
 <!-- @endif -->
 
 <!-- @if vitest -->
