@@ -1,0 +1,33 @@
+{
+  "name": "templatetree",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scaffold React, Hono and Express apps from a local template tree",
+  "bin": {
+    "tt": "./dist/index.js",
+    "templatetree": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.2.0"
+  },
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "build": "bun build src/index.ts --target bun --outdir dist --minify",
+    "typecheck": "tsc --noEmit",
+    "link": "bun run build && bun link",
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

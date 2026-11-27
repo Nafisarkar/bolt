@@ -1,0 +1,216 @@
+# templatetree
+
+A personal scaffolding CLI. `tt` drops a ready-to-run React, Hono or Express
+app into a folder, with the add-ons you actually use.
+
+Templates are plain files in this repo — no remote fetches, no generators to
+fight. Edit a template, it applies to the next scaffold.
+
+```bash
+tt my-app            # interactive
+tt my-api -t express # straight to a template
+tt list              # what is available
+```
+
+## Quick start
+
+```bash
+bun install
+bun link           # builds dist/ and puts `tt` on your PATH
+tt my-app
+```
+
+The interactive flow asks for: project name → template → add-ons → port →
+package manager → install dependencies → git init → open editor.
+Every question can be answered ahead of time with a flag.
+
+## Templates
+
+| id | Stack | What you get |
+| --- | --- | --- |
+| `react-vite` | React 19 · Vite 8 · TypeScript | SPA, strict tsconfig, counter demo |
+| `react-router` | React 19 · React Router 7 · Vite 8 | Nested routes, shared layout, `NavLink` nav, 404 |
+| `hono` | Hono 4 · `@hono/node-server` | API routes split from bootstrap, logger, JSON 404/500 |
+| `hono-cloudflare` | Hono 4 · Wrangler 4 | Worker entry, `wrangler.jsonc`, deploy script |
+| `express` | Express 5 · TypeScript | App split from listener, JSON body parsing, error handler |
+
+Generated apps use Bun for scripts (`bun --watch`, `bun run build`) and
+`bun install` by default, but `--pm` switches the install step to npm, pnpm or
+yarn.
+
+## Add-ons (feature packs)
+
+Selected per project; only the applicable ones are offered.
+
+| id | What it adds | Available for |
+| --- | --- | --- |
+| `eslint` | Flat config, `typescript-eslint`, React hooks/refresh rules, `lint` + `lint:fix` | all |
+| `prettier` | `.prettierrc`, `.prettierignore`, `format` + `format:check` | all |
+| `vitest` | `test` + `test:watch`, jsdom + Testing Library (React) or supertest (Express), one example test | all |
+| `tailwind` | Tailwind v4 through `@tailwindcss/vite`, wired into `vite.config.ts` and `index.css` | React |
+| `docker` | Multi-stage `Dockerfile` + `.dockerignore`; nginx SPA image for React, Bun image for servers | React, Hono, Express |
+
+## CLI reference
+
+```
+tt [directory] [options]
+tt list
+```
+
+| Flag | Description |
+| --- | --- |
+| `-t, --template <id>` | Template id |
+| `-f, --features <ids>` | Comma separated add-ons, `none` for an empty set |
+| `--port <number>` | Port written into the project (`__PORT__`) |
+| `-p, --pm <name>` | `bun` (default), `npm`, `pnpm`, `yarn` |
+| `--install` / `--no-install` | Install dependencies (default: ask, or with `-y`: install) |
+| `--git` / `--no-git` | `git init` + first commit |
+| `--open` / `--no-open` | Open in `$EDITOR` / VS Code |
+| `-y, --yes` | No prompts, use defaults |
+| `--force` | Write into a non-empty directory |
+| `-l, --list` | List templates and their add-ons |
+| `-h, --help`, `-v, --version` | Help and version |
+
+Examples:
+
+```bash
+tt web -t react-vite -f tailwind,eslint,vitest -y
+tt api --template hono --features eslint,prettier,docker --no-install
+tt edge -t hono-cloudflare -f vitest --port 8787
+tt admin -t react-router -f tailwind,docker
+```
+
+## Repository layout
+
+```
+src/
+  index.ts      CLI entry: prompts, orchestration, next steps
+  args.ts       dependency-free flag parser
+  registry.ts   loads templates + feature packs (with variant resolution)
+  render.ts     @if directives, __TOKEN__ replacement, dotfile renaming
+  scaffold.ts   copies trees, merges package.json, writes add-on files
+  post.ts       install / git / editor helpers
+  naming.ts     package-name + title helpers
+  types.ts      shared types
+templates/
+  react-vite/           template.json + project files
+  react-router/
+  hono-node/
+  hono-cloudflare/
+  express/
+  _shared/features/     eslint, prettier, vitest, tailwind, docker
+test/                   bun test suites
+```
+
+## How templates work
+
+A template is a directory with a `template.json` plus the files to copy.
+Everything is copied recursively except `template.json` and `features/`.
+
+### `template.json`
+
+```json
+{
+  "id": "react-vite",
+  "label": "React + Vite",
+  "description": "Single page app with React 19, Vite 8 and TypeScript",
+  "stack": "react",
+  "tags": ["react", "vite", "spa"],
+  "port": 5173,
+  "run": "dev",
+  "defaultFeatures": ["eslint", "prettier"]
+}
+```
+
+`stack` is one of `react`, `hono`, `express`, `cloudflare`. It selects feature
+variants and is exposed to templates as `stack:<name>`.
+
+### Dotfiles
+
+Git and npm refuse to track files like `.gitignore` in a template, so a leading
+underscore is turned into a dot on copy:
+
+| Template file | Generated file |
+| --- | --- |
+| `_gitignore` | `.gitignore` |
+| `_env.example` | `.env.example` |
+| `_prettierrc` | `.prettierrc` |
+| `_dockerignore` | `.dockerignore` |
+
+### Conditional content
+
+Any line that is only a directive (optionally wrapped in `//`, `#`, `--`,
+`/* */` or `<!-- -->`) is processed and removed:
+
+```
+// @if tailwind
+import tailwindcss from "@tailwindcss/vite";
+// @endif
+
+/* @if stack:react */
+browser styles
+/* @else */
+node styles
+/* @endif */
+```
+
+Conditions are comma-separated ORs. Supported terms: `feature-id`,
+`stack:<name>`, `pm:<name>`, `template:<id>`, plus `!term` negation.
+Directives work in JSON files too — they are stripped before the file is
+written, so the output stays valid JSON.
+
+### Tokens
+
+| Token | Value |
+| --- | --- |
+| `__PACKAGE_NAME__` | directory name, normalized to a valid package name |
+| `__PROJECT_TITLE__` | `my-cool-app` → `My Cool App` |
+| `__PROJECT_DESCRIPTION__` | the template description |
+| `__PORT__` | port (flag, prompt, or template default) |
+| `__PM__`, `__PM_RUN__` | `bun`, `bun run` |
+| `__TEMPLATE_ID__`, `__YEAR__` | template id, current year |
+
+Only known tokens are replaced; binary files are copied untouched.
+
+### Feature packs
+
+Shared packs live in `templates/_shared/features/<id>/`, template-specific
+overrides in `templates/<template>/features/<id>/` (same id wins).
+
+```json
+{
+  "id": "vitest",
+  "label": "Vitest",
+  "hint": "unit tests for the stack",
+  "appliesTo": ["react", "hono", "express"],
+  "devDeps": { "vitest": "^5.1.2" },
+  "scripts": { "test": "vitest run", "test:watch": "vitest" },
+  "variants": {
+    "react": { "devDeps": { "jsdom": "^31.0.1" } },
+    "express": { "devDeps": { "supertest": "^7.3.2" } }
+  }
+}
+```
+
+- `deps` / `devDeps` / `scripts` are merged into the generated `package.json`.
+- Files next to `feature.json` are copied after the template files.
+- `variants/<stack>/` files are copied only for matching templates, falling back
+  to `variants/node`. Variant `deps`/`scripts` merge in the same order, so
+  `express` can extend `node`.
+
+## Adding a template
+
+1. `mkdir templates/my-thing` and add `template.json` with a unique `id`.
+2. Drop in the files, using `_gitignore`, `__TOKEN__`s and `@if` blocks as needed.
+3. Add feature packs under `features/` only if the shared ones do not fit.
+4. `tt list` should show it; scaffold with `tt .playground/my-thing -t my-thing -f <packs>`.
+5. Verify the generated project: `bunx tsc --noEmit`, `bun run lint`, `bun run test`, `bun run build`.
+
+## Development
+
+```bash
+bun run dev        # run the CLI from source
+bun test ./test    # unit tests
+bun run typecheck  # tsc --noEmit
+bun run build      # dist/index.js
+```

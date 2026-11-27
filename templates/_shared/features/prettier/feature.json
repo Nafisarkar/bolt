@@ -1,0 +1,12 @@
+{
+  "id": "prettier",
+  "label": "Prettier",
+  "hint": "format / format:check scripts",
+  "devDeps": {
+    "prettier": "^3.10.1"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  }
+}

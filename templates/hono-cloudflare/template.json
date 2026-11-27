@@ -1,0 +1,10 @@
+{
+  "id": "hono-cloudflare",
+  "label": "Hono (Cloudflare Workers)",
+  "description": "Hono worker with Wrangler for local dev and deploys",
+  "stack": "cloudflare",
+  "tags": ["hono", "cloudflare", "workers", "edge", "typescript"],
+  "port": 8787,
+  "run": "dev",
+  "defaultFeatures": ["eslint", "prettier"]
+}

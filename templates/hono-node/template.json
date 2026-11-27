@@ -1,0 +1,10 @@
+{
+  "id": "hono",
+  "label": "Hono (Node)",
+  "description": "Hono API server with the Node adapter and Bun tooling",
+  "stack": "hono",
+  "tags": ["hono", "api", "node", "typescript"],
+  "port": 3000,
+  "run": "dev",
+  "defaultFeatures": ["eslint", "prettier"]
+}

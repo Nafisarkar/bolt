@@ -1,0 +1,10 @@
+{
+  "id": "tailwind",
+  "label": "Tailwind CSS",
+  "hint": "v4 via the Vite plugin",
+  "appliesTo": ["react"],
+  "devDeps": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

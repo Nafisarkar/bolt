@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.lock -diff linguist-generated
+bun.lock -diff linguist-generated

@@ -1,0 +1,27 @@
+{
+  "id": "vitest",
+  "label": "Vitest",
+  "hint": "unit tests for the stack",
+  "devDeps": {
+    "vitest": "^5.1.2"
+  },
+  "variants": {
+    "react": {
+      "devDeps": {
+        "@testing-library/jest-dom": "^8.0.0",
+        "@testing-library/react": "^16.3.3",
+        "jsdom": "^31.0.1"
+      }
+    },
+    "express": {
+      "devDeps": {
+        "@types/supertest": "^7.2.1",
+        "supertest": "^7.3.2"
+      }
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  }
+}
