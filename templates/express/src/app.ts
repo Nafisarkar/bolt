@@ -79,6 +79,17 @@ app.use((_req, res) => {
 });
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  const status =
+    typeof error === "object" && error !== null
+      ? ((error as { status?: unknown; statusCode?: unknown }).status ??
+        (error as { statusCode?: unknown }).statusCode)
+      : undefined;
+
+  if (typeof status === "number" && status >= 400 && status < 500) {
+    res.status(status).json({ error: "Invalid request" });
+    return;
+  }
+
   console.error(error);
   res.status(500).json({ error: "Internal server error" });
 });

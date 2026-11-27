@@ -9,7 +9,7 @@
     "tt": "./dist/index.js"
   },
   "files": [
-    "dist",
+    "dist/index.js",
     "templates",
     "README.md"
   ],
@@ -19,7 +19,9 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "build": "bun build src/index.ts --target bun --outdir dist --minify",
-    "build:bin": "bun build --compile --minify src/index.ts --outfile dist/bolt",
+    "build:bin": "bun scripts/build-bin.ts",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "link": "bun run build && bun link",
     "prepare": "bun run build",

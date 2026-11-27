@@ -52,7 +52,7 @@ Unknown routes return a JSON `404`, and unhandled errors return a JSON `500`.
 <!-- @endif -->
 <!-- @if drizzle -->
 ├── drizzle.config.ts       # drizzle-kit d1-http configuration
-├── drizzle/                # Generated SQL migrations (commit these)
+├── drizzle/                # SQL migrations created by db:generate
 <!-- @endif -->
 ├── src/
 <!-- @if drizzle -->
@@ -157,8 +157,8 @@ __PM_RUN__ deploy
 <!-- @if cors -->
 ### CORS
 
-Cross-origin middleware is enabled for the API. On Node servers the allowed origin
-can be set with `CORS_ORIGIN`.
+Cross-origin middleware is enabled for the API. Workers use permissive same-origin
+defaults; `CORS_ORIGIN` is supported only by Node servers.
 <!-- @endif -->
 
 <!-- @if rate-limit -->

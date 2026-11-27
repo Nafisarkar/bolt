@@ -41,25 +41,46 @@ describe("renderText", () => {
     expect(renderText(source, ctx)).toBe("tailwind\nreact");
   });
 
-  it("supports nesting", () => {
+  it("supports balanced nested if/else blocks", () => {
     const source = [
       "@if tailwind",
       "a",
-      "@if stack:react",
+      "@if stack:express",
+      "wrong nested branch",
+      "@else",
       "b",
       "@endif",
-      "c",
-      "@endif",
-      "@if biome",
-      "nope",
+      "@else",
+      "wrong outer branch",
       "@endif",
     ].join("\n");
-    expect(renderText(source, ctx)).toBe("a\nb\nc");
+    expect(renderText(source, ctx)).toBe("a\nb");
   });
 
   it("normalises blank lines and the trailing newline", () => {
     const source = ["a", "", "@if vitest", "test", "@endif", "", "", "b", "", ""].join("\n");
     expect(renderText(source, ctx)).toBe("a\n\nb\n");
+  });
+
+  it("removes leading blank lines left by a dropped directive block", () => {
+    const source = [
+      "/* @if tailwind */",
+      '@import "tailwindcss";',
+      "/* @endif */",
+      "",
+      "",
+      ":root {",
+      "  color: red;",
+      "}",
+    ].join("\n");
+    const withoutTailwind = { ...ctx, features: new Set<string>() };
+
+    expect(renderText(source, withoutTailwind)).toBe(":root {\n  color: red;\n}\n");
+  });
+
+  it("still collapses three or more blank lines to one", () => {
+    const source = ["a", "", "", "", " b"].join("\n");
+    expect(renderText(source, ctx)).toBe("a\n\n b\n");
   });
 
   it("replaces tokens", () => {
@@ -68,8 +89,14 @@ describe("renderText", () => {
     );
   });
 
-  it("throws on unbalanced directives", () => {
+  it("throws on an unmatched endif", () => {
     expect(() => renderText("@endif", ctx)).toThrow();
+  });
+
+  it("throws on an unclosed if with a useful location or expression", () => {
+    expect(() => renderText(["@if tailwind", "content"].join("\n"), ctx)).toThrow(
+      /line 1|tailwind/i,
+    );
   });
 });
 

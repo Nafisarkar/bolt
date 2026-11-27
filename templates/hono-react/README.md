@@ -48,7 +48,7 @@ The Worker therefore never serves HTML, and the client owns all UI routing.
 <!-- @endif -->
 <!-- @if drizzle -->
 ├── drizzle.config.ts       # drizzle-kit d1-http configuration
-├── drizzle/                # Generated SQL migrations (commit these)
+├── drizzle/                # SQL migrations created by db:generate
 <!-- @endif -->
 ├── src/
 │   ├── App.tsx             # Calls /api/hello, counter, error fallback
@@ -181,7 +181,7 @@ run `__PM_RUN__ cf-typegen` after changing bindings. Secrets are set with
 `wrangler secret put NAME`.
 
 <!-- @if tanstack-query, shadcn, zustand, jotai, tanstack-table, motion -->
-## Optional add-ons
+## Client add-ons
 
 <!-- @if tanstack-query -->
 ### TanStack Query
@@ -235,8 +235,8 @@ animate and hover states.
 <!-- @if cors -->
 ### CORS
 
-Cross-origin middleware is enabled for the API. On Node servers the allowed origin
-can be set with `CORS_ORIGIN`.
+Cross-origin middleware is enabled for the API. Workers use permissive same-origin
+defaults; `CORS_ORIGIN` is supported only by Node servers.
 <!-- @endif -->
 
 <!-- @if rate-limit -->

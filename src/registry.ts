@@ -142,17 +142,52 @@ export function resolveFeatures(
     selected.set(id, feature);
   }
 
-  // Pull in required features (one level is enough for our packs).
-  for (const feature of [...selected.values()]) {
+  // Resolve transitively: adding one required feature may introduce more
+  // requirements, so continue until every selected feature has been visited.
+  const queue = [...selected.values()];
+  for (let index = 0; index < queue.length; index++) {
+    const feature = queue[index]!;
     for (const dep of feature.requires ?? []) {
       const required = byId.get(dep);
       if (!required) {
         missingDeps.push(`${feature.id} -> ${dep}`);
         continue;
       }
-      if (!selected.has(dep)) selected.set(dep, required);
+      if (!selected.has(dep)) {
+        selected.set(dep, required);
+        queue.push(required);
+      }
     }
   }
+
+  // Cycles are invalid even though the feature set itself can be collected.
+  // Report them through the existing dependency-error channel.
+  const visiting: string[] = [];
+  const visited = new Set<string>();
+  const reportedCycles = new Set<string>();
+  const visit = (feature: Feature): void => {
+    const cycleStart = visiting.indexOf(feature.id);
+    if (cycleStart !== -1) {
+      const cycle = [...visiting.slice(cycleStart), feature.id];
+      const ring = cycle.slice(0, -1);
+      const rotations = ring.map((_, i) => [...ring.slice(i), ...ring.slice(0, i)].join(" -> "));
+      const key = rotations.sort()[0]!;
+      if (!reportedCycles.has(key)) {
+        reportedCycles.add(key);
+        missingDeps.push(`dependency cycle: ${cycle.join(" -> ")}`);
+      }
+      return;
+    }
+    if (visited.has(feature.id)) return;
+    visiting.push(feature.id);
+    for (const dep of feature.requires ?? []) {
+      const required = selected.get(dep);
+      if (required) visit(required);
+    }
+    visiting.pop();
+    visited.add(feature.id);
+  };
+  for (const feature of selected.values()) visit(feature);
 
   return {
     selected: [...selected.values()],

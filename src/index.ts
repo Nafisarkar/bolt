@@ -107,17 +107,16 @@ async function main(): Promise<void> {
     return;
   }
 
+  const interactive = !args.yes && Boolean(process.stdin.isTTY);
+  if (process.argv.length <= 2 && !interactive) {
+    console.log(HELP);
+    return;
+  }
+
   const templates = await loadTemplates(templatesDir());
 
   if (args.list) {
     printTemplates(templates);
-    return;
-  }
-
-  const interactive = !args.yes && Boolean(process.stdin.isTTY);
-
-  if (process.argv.length <= 2 && !interactive) {
-    console.log(HELP);
     return;
   }
 

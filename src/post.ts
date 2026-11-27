@@ -3,13 +3,22 @@ import type { PkgManager } from "./types.ts";
 
 const IS_WINDOWS = process.platform === "win32";
 
+function quoteForShell(value: string): string {
+  if (IS_WINDOWS) {
+    // cmd.exe expands percent signs even inside quotes. Doubling embedded
+    // quotes keeps the complete argument quoted; metacharacters stay inside it.
+    return `"${value.replace(/%/g, "%%").replace(/"/g, '""')}"`;
+  }
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
 function run(command: string, args: string[], cwd: string): number {
   const direct = spawnSync(command, args, { cwd, stdio: "inherit" });
   if (!direct.error) return direct.status ?? 1;
 
-  // Windows needs the shell for `.cmd` shims (npm, pnpm, yarn). Quote args so
-  // multi-word arguments such as commit messages stay intact.
-  const quoted = [command, ...args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg))].join(" ");
+  // Windows needs the shell for `.cmd` shims (npm, pnpm, yarn). The fallback
+  // must quote every token because target paths and messages are untrusted.
+  const quoted = [command, ...args].map(quoteForShell).join(" ");
   const shelled = spawnSync(quoted, { cwd, stdio: "inherit", shell: true });
   return shelled.status ?? 1;
 }

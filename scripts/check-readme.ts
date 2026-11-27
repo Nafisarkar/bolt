@@ -1,7 +1,7 @@
 /**
- * Structural checks for generated READMEs: code fences balanced, headings
- * surrounded by blank lines, sections not empty, tables/lists separated from
- * surrounding text, no trailing whitespace.
+ * Structural checks for generated READMEs: balanced code fences, headings
+ * separated by blank lines and unique at each level, non-empty sections, table
+ * row widths, table/list spacing, and no trailing whitespace.
  *
  *   bun scripts/check-readme.ts <dir-with-template-subdirs>...
  */
@@ -13,11 +13,48 @@ export interface MarkdownProblem {
   message: string;
 }
 
+function markdownCellCount(row: string): number {
+  const cells: string[] = [];
+  let cell = "";
+  let codeTicks = 0;
+
+  for (let index = 0; index < row.length; index++) {
+    const char = row[index];
+    if (char === "\\") {
+      cell += char + (row[index + 1] ?? "");
+      index++;
+      continue;
+    }
+    if (char === "`") {
+      let end = index + 1;
+      while (row[end] === "`") end++;
+      const ticks = end - index;
+      codeTicks = codeTicks === 0 ? ticks : codeTicks === ticks ? 0 : codeTicks;
+      cell += row.slice(index, end);
+      index = end - 1;
+      continue;
+    }
+    if (char === "|" && codeTicks === 0) {
+      cells.push(cell);
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+
+  if (row.trimStart().startsWith("|") && cells[0].trim() === "") cells.shift();
+  if (row.trimEnd().endsWith("|") && cells.at(-1)?.trim() === "") cells.pop();
+  return cells.length;
+}
+
 export function validateMarkdown(text: string): MarkdownProblem[] {
   const lines = text.split("\n");
   const problems: MarkdownProblem[] = [];
   let inFence = false;
   let fenceStart = 0;
+  let tableHeaderCells: number | null = null;
+  const headings = new Map<string, number>();
 
   const add = (line: number, message: string) => problems.push({ line: line + 1, message });
 
@@ -25,11 +62,41 @@ export function validateMarkdown(text: string): MarkdownProblem[] {
     if (/^```/.test(line.trim())) {
       if (!inFence) fenceStart = index;
       inFence = !inFence;
+      tableHeaderCells = null;
       return;
     }
     if (inFence) return;
 
+    if (/^\|/.test(line)) {
+      const cellCount = markdownCellCount(line);
+      if (tableHeaderCells === null) {
+        tableHeaderCells = cellCount;
+      } else if (cellCount !== tableHeaderCells) {
+        add(index, `table row has ${cellCount} cells; expected ${tableHeaderCells}`);
+      }
+    } else {
+      tableHeaderCells = null;
+    }
+
     if (/^#{1,6}\s/.test(line)) {
+      const level = (line.match(/^#+/) ?? [""])[0].length;
+      const headingText = line
+        .replace(/^#{1,6}\s+/, "")
+        .replace(/\s+#+\s*$/, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLocaleLowerCase();
+      const headingKey = `${level}:${headingText}`;
+      const firstHeadingLine = headings.get(headingKey);
+      if (firstHeadingLine !== undefined) {
+        add(
+          index,
+          `duplicate level-${level} heading (first at line ${firstHeadingLine + 1}): ${headingText}`,
+        );
+      } else {
+        headings.set(headingKey, index);
+      }
+
       const previous = lines[index - 1] ?? "";
       const next = lines[index + 1] ?? "";
       if (index > 0 && previous.trim() !== "") {
@@ -39,7 +106,6 @@ export function validateMarkdown(text: string): MarkdownProblem[] {
         add(index, `heading not followed by blank line: ${line}`);
       } else {
         const after = lines[index + 2] ?? "";
-        const level = (line.match(/^#+/) ?? [""])[0].length;
         const afterLevel = (/^#+/.exec(after.trim()) ?? [""])[0].length;
         const deeperHeading = afterLevel > level;
         if (after.trim() === "" || (/^#{1,6}\s/.test(after) && !deeperHeading)) {

@@ -8,6 +8,7 @@ import { Hono } from "hono";
 // @if cors
 import { cors } from "hono/cors";
 // @endif
+import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 // @if zod-validation
 // @if-not openapi
@@ -83,6 +84,7 @@ api.openapi(itemsRoute, (c) => c.json([{ id: 1, name: "First item" }], 200));
 api.doc("/doc", {
   openapi: "3.1.0",
   info: { title: "__PROJECT_TITLE__ API", version: "1.0.0" },
+  servers: [{ url: "/api" }],
 });
 // @endif
 
@@ -102,6 +104,10 @@ app.route("/api", api);
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
 app.onError((error, c) => {
+  if (error instanceof SyntaxError || (error instanceof HTTPException && error.status === 400)) {
+    return c.json({ error: "Invalid JSON body" }, 400);
+  }
+
   console.error(error);
   return c.json({ error: "Internal server error" }, 500);
 });

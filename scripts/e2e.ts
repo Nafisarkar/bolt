@@ -400,6 +400,16 @@ async function checkApiExtras(base: string, features: string[]): Promise<void> {
       body: JSON.stringify({ message: "" }),
     });
     expectTrue(invalid.status === 400, `invalid body returned ${invalid.status}`);
+
+    const malformed = await fetch(`${base}/api/validate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{bad",
+    });
+    expectTrue(
+      malformed.status >= 400 && malformed.status < 500,
+      `malformed JSON returned ${malformed.status}`,
+    );
   }
 
   if (features.includes("openapi")) {

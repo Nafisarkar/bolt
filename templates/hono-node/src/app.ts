@@ -1,3 +1,6 @@
+// @if rate-limit
+import { getConnInfo } from "@hono/node-server/conninfo";
+// @endif
 // @if openapi
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 // @endif
@@ -7,9 +10,11 @@ import { zValidator } from "@hono/zod-validator";
 // @if-not openapi
 import { Hono } from "hono";
 // @endif
+import { bodyLimit } from "hono/body-limit";
 // @if cors
 import { cors } from "hono/cors";
 // @endif
+import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 // @if rate-limit
 import { rateLimiter } from "hono-rate-limiter";
@@ -34,6 +39,12 @@ export const app = new OpenAPIHono();
 export const app = new Hono();
 // @endif
 
+app.use(
+  bodyLimit({
+    maxSize: 100 * 1024,
+    onError: (c) => c.json({ error: "Request body too large" }, 413),
+  }),
+);
 app.use(logger());
 
 // @if cors
@@ -46,7 +57,13 @@ app.use(
     windowMs: 60_000,
     limit: 60,
     standardHeaders: "draft-7",
-    keyGenerator: (c) => c.req.header("x-forwarded-for") ?? "anonymous",
+    keyGenerator: (c) => {
+      try {
+        return getConnInfo(c).remote.address ?? "anonymous";
+      } catch {
+        return "anonymous";
+      }
+    },
   }),
 );
 // @endif
@@ -109,6 +126,10 @@ app.get("/api/notes", async (c) => c.json(await db.select().from(notes).all()));
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
 app.onError((error, c) => {
+  if (error instanceof SyntaxError || (error instanceof HTTPException && error.status === 400)) {
+    return c.json({ error: "Invalid JSON body" }, 400);
+  }
+
   console.error(error);
   return c.json({ error: "Internal server error" }, 500);
 });

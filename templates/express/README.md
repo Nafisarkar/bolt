@@ -35,7 +35,7 @@ save.
 | GET | `/api/doc` | OpenAPI 3.1 document |
 <!-- @endif -->
 <!-- @if better-auth -->
-| ALL | `/api/auth/*` | Better Auth endpoints |
+| GET, POST | `/api/auth/*` | Better Auth endpoints |
 <!-- @endif -->
 <!-- @if drizzle -->
 | GET | `/api/notes` | All rows from the notes table |
@@ -57,7 +57,7 @@ generic `500`. Express 5 forwards rejected async handlers to that error handler.
 <!-- @endif -->
 <!-- @if drizzle -->
 ├── drizzle.config.ts       # drizzle-kit SQLite configuration
-├── drizzle/                # Generated SQL migrations (commit these)
+├── drizzle/                # SQL migrations created by db:generate
 <!-- @endif -->
 └── src/
     ├── app.ts              # express.json(), routes, 404 and error handlers
@@ -110,6 +110,11 @@ needed. Add cases next to the existing `/health` and `/api/hello/:name` tests.
 
 `.env.example` contains `PORT=__PORT__`. Copy it to `.env` and adjust the value; Bun
 loads `.env` automatically. When `PORT` is unset the server falls back to `__PORT__`.
+<!-- @if drizzle, better-auth -->
+SQLite files under `data/` are relative to the process working directory. Run from
+the project root, or configure `DATABASE_FILE` (Drizzle) and `BETTER_AUTH_URL`
+(Better Auth) for your setup.
+<!-- @endif -->
 
 <!-- @if drizzle -->
 `DATABASE_FILE` overrides the default SQLite path `data/app.db`. The `data/`
@@ -121,8 +126,9 @@ directory and database files are gitignored.
 
 The Drizzle add-on uses SQLite through `better-sqlite3`. `src/db/schema.ts` defines
 the `notes` table; `src/db/index.ts` creates the directory, opens the database and
-exports the typed client. Migrations are generated into `drizzle/` and should be
-committed.
+exports the typed client. Migrations are generated into `drizzle/` by
+`db:generate` and should be committed. The database path is relative to the process
+working directory, so run from the project root or set `DATABASE_FILE`.
 
 After editing the schema, either generate and apply a migration, or push the schema
 directly:
@@ -147,8 +153,8 @@ it with `node dist/index.js` (or `bun dist/index.js`) with `PORT` set as needed.
 <!-- @if cors -->
 ### CORS
 
-Cross-origin middleware is enabled for the API. On Node servers the allowed origin
-can be set with `CORS_ORIGIN`.
+Cross-origin middleware is enabled for the API. Workers use permissive same-origin
+defaults; `CORS_ORIGIN` is supported only by Node servers.
 <!-- @endif -->
 
 <!-- @if rate-limit -->
@@ -175,7 +181,9 @@ Routes built with `@hono/zod-openapi`. The generated specification is served at
 ### Better Auth
 
 Email/password auth is mounted at `/api/auth/*` and stores users in
-`data/auth.db`. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.env`, then
+`data/auth.db` (relative to the process working directory). Run from the project
+root and set `BETTER_AUTH_URL` to the app's reachable base URL. Set
+`BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.env`, then
 create the auth tables:
 
 ```bash

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { symlinkSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { loadTemplates, resolveFeatures } from "../src/registry.ts";
@@ -63,6 +64,33 @@ describe("registry", () => {
     const express = templates.find((template) => template.id === "express")!;
     expect(resolveFeatures(express, ["tailwind"]).unknown).toEqual(["tailwind"]);
     expect(resolveFeatures(express, ["vitest"]).selected.map((f) => f.id)).toEqual(["vitest"]);
+  });
+
+  it("resolves transitive feature requirements and reports dependency cycles", async () => {
+    const templates = await loadTemplates(TEMPLATES);
+    const base = templates.find((template) => template.id === "express")!;
+    const feature = base.features[0]!;
+    const features = [
+      { ...feature, id: "a", requires: ["b"] },
+      { ...feature, id: "b", requires: ["c"] },
+      { ...feature, id: "c", requires: [] },
+    ];
+    const template = { ...base, features };
+
+    expect(resolveFeatures(template, ["a"]).selected.map((item) => item.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+
+    const cyclic = {
+      ...template,
+      features: [
+        { ...feature, id: "a", requires: ["b"] },
+        { ...feature, id: "b", requires: ["a"] },
+      ],
+    };
+    expect(resolveFeatures(cyclic, ["a"]).missingDeps).toContain("dependency cycle: a -> b -> a");
   });
 
   it("keeps drizzle off React templates and picks the right driver files", async () => {
@@ -181,6 +209,37 @@ describe("scaffold", () => {
           force: false,
         }),
       ).rejects.toThrow(/not empty/);
+    });
+  });
+
+  const windowsTest = process.platform === "win32" ? it : it.skip;
+  windowsTest("refuses to write through a junction outside the target", async () => {
+    await withTempDir(async (dir) => {
+      const templates = await loadTemplates(TEMPLATES);
+      const base = templates.find((item) => item.id === "express")!;
+      const templateDir = join(dir, "fixture-template");
+      const target = join(dir, "target");
+      const outside = join(dir, "outside");
+      await mkdir(join(templateDir, "escape"), { recursive: true });
+      await writeFile(join(templateDir, "escape", "payload.txt"), "must not escape");
+      await mkdir(target);
+      await mkdir(outside);
+      symlinkSync(outside, join(target, "escape"), "junction");
+
+      await expect(
+        scaffold({
+          template: { ...base, dir: templateDir, features: [] },
+          targetDir: target,
+          packageName: "app",
+          title: "App",
+          description: "desc",
+          pm: "bun",
+          port: 3000,
+          features: [],
+          force: true,
+        }),
+      ).rejects.toThrow(/symlink|junction|outside|escape/i);
+      expect(await Bun.file(join(outside, "payload.txt")).exists()).toBe(false);
     });
   });
 });

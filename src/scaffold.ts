@@ -1,5 +1,5 @@
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { isTextFile, outputName, renderText, replaceTokens } from "./render.ts";
 import type {
   Feature,
@@ -34,10 +34,20 @@ async function listFiles(dir: string, skip: Set<string>): Promise<string[]> {
   return out;
 }
 
+function assertWithinTarget(targetRoot: string, parent: string): void {
+  const root = process.platform === "win32" ? targetRoot.toLowerCase() : targetRoot;
+  const candidate = process.platform === "win32" ? parent.toLowerCase() : parent;
+  const rel = relative(root, candidate);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw new Error(`Refusing to write outside target directory through a symlink: ${parent}`);
+  }
+}
+
 async function copyFile(
   sourceRoot: string,
   file: string,
   targetDir: string,
+  targetRoot: string,
   ctx: RenderContext,
 ): Promise<string> {
   const source = join(sourceRoot, file);
@@ -45,6 +55,8 @@ async function copyFile(
   parts[parts.length - 1] = outputName(parts[parts.length - 1]!);
   const destination = join(targetDir, ...parts);
   await mkdir(dirname(destination), { recursive: true });
+  const realParent = await realpath(dirname(destination));
+  assertWithinTarget(targetRoot, realParent);
 
   if (isTextFile(file)) {
     const raw = await readFile(source, "utf8");
@@ -115,6 +127,7 @@ export async function scaffold(options: ScaffoldOptions): Promise<ScaffoldResult
     );
   }
   await mkdir(targetDir, { recursive: true });
+  const targetRoot = await realpath(targetDir);
 
   const featureSet = new Set(features);
   const ctx: RenderContext = {
@@ -137,7 +150,7 @@ export async function scaffold(options: ScaffoldOptions): Promise<ScaffoldResult
   const files = await listFiles(template.dir, new Set(["template.json", "features"]));
   const created: string[] = [];
   for (const file of files) {
-    created.push(await copyFile(template.dir, file, targetDir, ctx));
+    created.push(await copyFile(template.dir, file, targetDir, targetRoot, ctx));
   }
 
   const selected = template.features.filter((feature) => featureSet.has(feature.id));
@@ -149,7 +162,7 @@ export async function scaffold(options: ScaffoldOptions): Promise<ScaffoldResult
       if (!(await exists(root))) continue;
       const skip = new Set(["feature.json", "variants"]);
       for (const file of await listFiles(root, skip)) {
-        created.push(await copyFile(root, file, targetDir, ctx));
+        created.push(await copyFile(root, file, targetDir, targetRoot, ctx));
       }
     }
   }

@@ -17,7 +17,7 @@ const DIRECTIVE =
 const TOKEN =
   /__(PROJECT_TITLE|PROJECT_DESCRIPTION|PACKAGE_NAME|PORT|YEAR|PM_RUN|PM|TEMPLATE_ID)__/g;
 
-type Frame = { active: boolean; emitted: boolean };
+type Frame = { active: boolean; emitted: boolean; line: number; expression: string };
 
 function evalTerm(term: string, ctx: RenderContext): boolean {
   const trimmed = term.trim();
@@ -59,7 +59,7 @@ export function renderText(text: string, ctx: RenderContext): string {
   const output: string[] = [];
   const isActive = () => stack.every((frame) => frame.active);
 
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     const match = line.match(DIRECTIVE);
     if (match) {
       const kind = match[1]!;
@@ -68,14 +68,14 @@ export function renderText(text: string, ctx: RenderContext): string {
       if (kind === "if" || kind === "if-not") {
         const result = evalCondition(expression, ctx);
         const active = kind === "if" ? result : !result;
-        stack.push({ active, emitted: active });
+        stack.push({ active, emitted: active, line: index + 1, expression });
         continue;
       }
 
       if (kind === "else") {
         const frame = stack.pop();
         if (!frame) throw new Error(`@else without @if near: ${line.trim()}`);
-        stack.push({ active: !frame.emitted, emitted: true });
+        stack.push({ ...frame, active: !frame.emitted, emitted: true });
         continue;
       }
 
@@ -86,11 +86,21 @@ export function renderText(text: string, ctx: RenderContext): string {
     if (isActive()) output.push(line);
   }
 
-  // Removing a directive block can leave doubled blank lines or a trailing one.
-  const rendered = output
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/\n+$/, "\n");
+  if (stack.length > 0) {
+    const frame = stack[stack.length - 1]!;
+    throw new Error(
+      `Unclosed @if on line ${frame.line}: ${frame.expression || "(empty expression)"}`,
+    );
+  }
+
+  // Removing a directive block can leave doubled blank lines or a leading one.
+  const joined = output.join("\n");
+  const collapsed = joined.replace(/\n{3,}/g, "\n\n");
+  const withoutLeadingBlanks = collapsed.replace(/^(?:[ \t]*\n)+/, "");
+  const needsTrailingNewline =
+    /\n+$/.test(joined) || collapsed !== joined || withoutLeadingBlanks !== collapsed;
+  const normalized = withoutLeadingBlanks.replace(/\n+$/, "");
+  const rendered = needsTrailingNewline ? `${normalized}\n` : normalized;
   return replaceTokens(rendered, ctx.tokens);
 }
 
