@@ -46,11 +46,9 @@ and add it to `rootRoute.addChildren([...])`.
 | `__PM_RUN__ build` | Build for production into `dist/` |
 | `__PM_RUN__ preview` | Preview the production build |
 | `__PM_RUN__ typecheck` | Type-check with `tsc --noEmit` |
-// @if eslint
-| `__PM_RUN__ lint` | Lint with ESLint |
-// @endif
-// @if prettier
-| `__PM_RUN__ format` | Format with Prettier |
+// @if biome
+| `__PM_RUN__ check` | Lint + format check with Biome |
+| `__PM_RUN__ check:fix` | Apply Biome fixes and formatting |
 // @endif
 // @if vitest
 | `__PM_RUN__ test` | Run unit tests with Vitest |

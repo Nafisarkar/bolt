@@ -16,7 +16,7 @@ import {
 } from "@clack/prompts";
 import { HELP, parseArgs } from "./args.ts";
 import { isValidPackageName, npmRunPrefix, toPackageName, toTitle } from "./naming.ts";
-import { installDeps, initGit, openInEditor } from "./post.ts";
+import { initGit, installDeps, openInEditor } from "./post.ts";
 import { loadTemplates, resolveFeatures } from "./registry.ts";
 import { scaffold } from "./scaffold.ts";
 import { PACKAGE_MANAGERS, type PkgManager, type Template } from "./types.ts";
@@ -58,14 +58,21 @@ function printTemplates(templates: Template[]): void {
   for (const template of templates) {
     console.log(`  ${template.id.padEnd(18)} ${template.label}`);
     console.log(`  ${" ".repeat(18)} ${template.description}`);
-    console.log(`  ${" ".repeat(18)} port ${template.port ?? "—"} · features: ${
-      template.features.map((feature) => feature.id).join(", ") || "none"
-    }`);
+    console.log(
+      `  ${" ".repeat(18)} port ${template.port ?? "—"} · features: ${
+        template.features.map((feature) => feature.id).join(", ") || "none"
+      }`,
+    );
     console.log("");
   }
 }
 
-function nextSteps(template: Template, pm: PkgManager, targetDir: string, installed: boolean): string {
+function nextSteps(
+  template: Template,
+  pm: PkgManager,
+  targetDir: string,
+  installed: boolean,
+): string {
   const lines: string[] = [];
   const rel = relative(process.cwd(), targetDir);
   if (rel) lines.push(`cd ${rel.startsWith("..") ? targetDir : rel}`);
@@ -237,13 +244,17 @@ async function main(): Promise<void> {
 
   let git = args.git;
   if (interactive && git === undefined) {
-    git = unwrap(await confirm({ message: "Initialise a git repository?", initialValue: true })) as boolean;
+    git = unwrap(
+      await confirm({ message: "Initialise a git repository?", initialValue: true }),
+    ) as boolean;
   }
   git ??= args.yes;
 
   let open = args.open;
   if (interactive && open === undefined) {
-    open = unwrap(await confirm({ message: "Open the project in your editor?", initialValue: false })) as boolean;
+    open = unwrap(
+      await confirm({ message: "Open the project in your editor?", initialValue: false }),
+    ) as boolean;
   }
   open ??= false;
 
@@ -267,7 +278,11 @@ async function main(): Promise<void> {
     const gitSpinner = spinner();
     gitSpinner.start("Initialising git repository");
     const ok = initGit(targetDir);
-    gitSpinner.stop(ok ? "Git repository initialised" : "Skipped git commit (configure git, then commit manually)");
+    gitSpinner.stop(
+      ok
+        ? "Git repository initialised"
+        : "Skipped git commit (configure git, then commit manually)",
+    );
   }
 
   let installed = false;
@@ -294,7 +309,9 @@ async function main(): Promise<void> {
   if (open) {
     const editor = spinner();
     editor.start("Opening editor");
-    editor.stop(openInEditor(targetDir) ? "Editor opened" : "Could not detect an editor, open it manually");
+    editor.stop(
+      openInEditor(targetDir) ? "Editor opened" : "Could not detect an editor, open it manually",
+    );
   }
 }
 

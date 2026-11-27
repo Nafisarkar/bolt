@@ -46,16 +46,16 @@ Selected per project; only the applicable ones are offered.
 
 | id | What it adds | Available for |
 | --- | --- | --- |
-| `eslint` | Flat config, `typescript-eslint`, React hooks/refresh rules, `lint` + `lint:fix` | all |
-| `prettier` | `.prettierrc`, `.prettierignore`, `format` + `format:check` | all |
+| `biome` | One tool for lint + format: `biome.json`, `check` / `check:fix` / `lint` / `format` scripts | all |
 | `vitest` | `test` + `test:watch`, jsdom + Testing Library (React) or supertest (Express), one example test | all |
 | `tailwind` | Tailwind v4 through `@tailwindcss/vite`, wired into `vite.config.ts` and `index.css` | React |
 | `drizzle` | Drizzle ORM schema + typed client, drizzle-kit scripts; SQLite for Node servers, D1 for Workers | Hono, Express, Hono+Cloudflare, Hono+React |
 | `docker` | Multi-stage `Dockerfile` + `.dockerignore`; nginx SPA image for React, Bun image for servers | React, Hono, Express |
 
-React templates (`react-vite`, `react-router`, `react-tanstack`) enable Tailwind v4
-by default: `tt my-app` and `tt my-app -y` both include it, deselect it in the
-picker, or pass `-f none` / an explicit list.
+Every template enables `biome` by default, and React templates (`react-vite`,
+`react-router`, `react-tanstack`) also enable Tailwind v4. `tt my-app` and
+`tt my-app -y` both include them; deselect in the picker, or pass `-f none` /
+an explicit list.
 
 `drizzle` adapts to the runtime: `better-sqlite3` on Node servers and D1 on
 Workers (binding, `wrangler d1` migration scripts and a `drizzle.config.ts` for
@@ -85,8 +85,8 @@ tt list
 Examples:
 
 ```bash
-tt web -t react-vite -f tailwind,eslint,vitest -y
-tt api --template hono --features eslint,prettier,docker --no-install
+tt web -t react-vite -f tailwind,vitest -y
+tt api --template hono --features biome,docker --no-install
 tt edge -t hono-cloudflare -f vitest --port 8787
 tt admin -t react-router -f tailwind,docker
 tt tsr -t react-tanstack -f tailwind,vitest
@@ -113,7 +113,7 @@ templates/
   hono-cloudflare/
   hono-react/
   express/
-  _shared/features/     eslint, prettier, vitest, tailwind, drizzle, docker
+  _shared/features/     biome, vitest, tailwind, drizzle, docker
 test/                   bun test suites
 ```
 
@@ -133,7 +133,7 @@ Everything is copied recursively except `template.json` and `features/`.
   "tags": ["react", "vite", "spa"],
   "port": 5173,
   "run": "dev",
-  "defaultFeatures": ["eslint", "prettier"]
+  "defaultFeatures": ["biome", "tailwind"]
 }
 ```
 
@@ -149,10 +149,12 @@ underscore is turned into a dot on copy:
 | --- | --- |
 | `_gitignore` | `.gitignore` |
 | `_env.example` | `.env.example` |
-| `_prettierrc` | `.prettierrc` |
 | `_dockerignore` | `.dockerignore` |
+| `biome.json.template` | `biome.json` |
 
-A double underscore is an escape hatch — `__root.tsx` stays `__root.tsx`.
+A double underscore is an escape hatch — `__root.tsx` stays `__root.tsx` — and a
+`.template` suffix is dropped on copy, which keeps tool config files from being
+picked up by this repo's own tooling.
 
 ### Conditional content
 
@@ -223,7 +225,7 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 2. Drop in the files, using `_gitignore`, `__TOKEN__`s and `@if` blocks as needed.
 3. Add feature packs under `features/` only if the shared ones do not fit.
 4. `tt list` should show it; scaffold with `tt .playground/my-thing -t my-thing -f <packs>`.
-5. Verify the generated project: `bunx tsc --noEmit`, `bun run lint`, `bun run test`, `bun run build`.
+5. Verify the generated project: `bunx tsc --noEmit`, `bun run check`, `bun run test`, `bun run build`.
 
 ## Development
 
@@ -231,5 +233,6 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 bun run dev        # run the CLI from source
 bun test ./test    # unit tests
 bun run typecheck  # tsc --noEmit
+bun run check      # Biome lint + format for src/ and test/
 bun run build      # dist/index.js
 ```

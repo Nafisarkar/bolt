@@ -30,7 +30,7 @@ describe("registry", () => {
     ]);
 
     for (const template of templates) {
-      expect(template.features.map((feature) => feature.id)).toContain("eslint");
+      expect(template.features.map((feature) => feature.id)).toContain("biome");
       expect(template.port).toBeGreaterThan(0);
       if (template.stack === "react") {
         expect(template.defaultFeatures).toContain("tailwind");
@@ -50,11 +50,12 @@ describe("registry", () => {
     const honoDocker = hono.features.find((feature) => feature.id === "docker")!;
     expect(honoDocker.variant).toBe("node");
 
-    const reactEslint = react.features.find((feature) => feature.id === "eslint")!;
-    expect(reactEslint.config.devDeps).toHaveProperty("eslint-plugin-react-hooks");
+    const reactVitest = react.features.find((feature) => feature.id === "vitest")!;
+    expect(reactVitest.variant).toBe("react");
+    expect(reactVitest.config.devDeps).toHaveProperty("jsdom");
 
-    const honoEslint = hono.features.find((feature) => feature.id === "eslint")!;
-    expect(honoEslint.config.devDeps).not.toHaveProperty("eslint-plugin-react-hooks");
+    const honoVitest = hono.features.find((feature) => feature.id === "vitest")!;
+    expect(honoVitest.config.devDeps).not.toHaveProperty("jsdom");
   });
 
   it("flags unknown features", async () => {
@@ -82,7 +83,9 @@ describe("registry", () => {
     const fullstackDrizzle = fullstack.features.find((feature) => feature.id === "drizzle")!;
     expect(fullstackDrizzle.variant).toBe("hono-react");
     expect(fullstackDrizzle.variantDir).toEndWith(join("variants", "hono-react"));
-    expect(fullstackDrizzle.config.scripts?.["db:migrate"]).toContain("wrangler d1 migrations apply");
+    expect(fullstackDrizzle.config.scripts?.["db:migrate"]).toContain(
+      "wrangler d1 migrations apply",
+    );
   });
 });
 
@@ -91,7 +94,7 @@ describe("scaffold", () => {
     await withTempDir(async (dir) => {
       const templates = await loadTemplates(TEMPLATES);
       const template = templates.find((item) => item.id === "react-vite")!;
-      const { selected } = resolveFeatures(template, ["eslint", "tailwind", "docker"]);
+      const { selected } = resolveFeatures(template, ["biome", "tailwind", "docker"]);
       const target = join(dir, "my-app");
 
       await scaffold({
@@ -108,8 +111,9 @@ describe("scaffold", () => {
 
       const pkg = JSON.parse(await readFile(join(target, "package.json"), "utf8"));
       expect(pkg.name).toBe("my-app");
-      expect(pkg.scripts.lint).toBe("eslint .");
+      expect(pkg.scripts.check).toBe("biome check .");
       expect(pkg.devDependencies).toHaveProperty("tailwindcss");
+      expect(pkg.devDependencies).toHaveProperty("@biomejs/biome");
 
       const app = await readFile(join(target, "src", "App.tsx"), "utf8");
       expect(app).toContain("My App");

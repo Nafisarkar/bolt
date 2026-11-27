@@ -3,8 +3,8 @@ export default function About() {
     <section>
       <h2>About</h2>
       <p className="muted">
-        Routes are declared in <code>src/router.tsx</code> and live in{" "}
-        <code>src/routes/</code>. TanStack Router keeps <code>to</code> props type-checked.
+        Routes are declared in <code>src/router.tsx</code> and live in <code>src/routes/</code>.
+        TanStack Router keeps <code>to</code> props type-checked.
       </p>
     </section>
   );

@@ -1,13 +1,6 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type {
-  Feature,
-  FeatureJson,
-  PkgConfig,
-  Stack,
-  Template,
-  TemplateJson,
-} from "./types.ts";
+import type { Feature, FeatureJson, PkgConfig, Stack, Template, TemplateJson } from "./types.ts";
 
 const VARIANTS_FALLBACK = "node";
 
@@ -72,10 +65,7 @@ async function loadFeature(dir: string, stack: Stack, templateId: string): Promi
     dir,
     variant,
     variantDir,
-    config: mergeConfig(
-      meta,
-      ...configOrder.map((name) => meta.variants?.[name]),
-    ),
+    config: mergeConfig(meta, ...configOrder.map((name) => meta.variants?.[name])),
   };
 }
 

@@ -14,7 +14,8 @@ import type { RenderContext } from "./types.ts";
 const DIRECTIVE =
   /^\s*(?:(?:\/\/|#|--|\/\*|<!--)\s*)?@(if-not|if|else|endif)(?:\s+(.+?))?\s*(?:\*\/|-->)?\s*$/;
 
-const TOKEN = /__(PROJECT_TITLE|PROJECT_DESCRIPTION|PACKAGE_NAME|PORT|YEAR|PM_RUN|PM|TEMPLATE_ID)__/g;
+const TOKEN =
+  /__(PROJECT_TITLE|PROJECT_DESCRIPTION|PACKAGE_NAME|PORT|YEAR|PM_RUN|PM|TEMPLATE_ID)__/g;
 
 type Frame = { active: boolean; emitted: boolean };
 
@@ -123,26 +124,24 @@ const TEXT_EXTENSIONS = new Set([
   "yml",
 ]);
 
-const TEXT_BASENAMES = new Set([
-  "Dockerfile",
-  "Makefile",
-  "Procfile",
-  "bunfig.toml",
-  "nginx.conf",
-]);
+const TEXT_BASENAMES = new Set(["Dockerfile", "Makefile", "Procfile", "bunfig.toml", "nginx.conf"]);
 
 export function isTextFile(path: string): boolean {
   const base = path.split(/[\\/]/).pop() ?? "";
   if (TEXT_BASENAMES.has(base)) return true;
-  const name = base.startsWith("_") ? base.slice(1) : base;
+  const name = (base.startsWith("_") ? base.slice(1) : base).replace(/\.template$/, "");
   if (!name.includes(".")) return TEXT_EXTENSIONS.has("");
   const extension = name.split(".").pop()!.toLowerCase();
   return TEXT_EXTENSIONS.has(extension);
 }
 
-/** `_gitignore` -> `.gitignore`, `_env.example` -> `.env.example`. A double
- * underscore is an escape hatch for real files such as TanStack's `__root.tsx`. */
+/**
+ * `_gitignore` -> `.gitignore`, `_env.example` -> `.env.example`. A double
+ * underscore is an escape hatch for real files such as TanStack's `__root.tsx`,
+ * and a `.template` suffix is dropped (`biome.json.template` -> `biome.json`).
+ */
 export function outputName(name: string): string {
-  if (!name.startsWith("_") || name.startsWith("__")) return name;
-  return `.${name.slice(1)}`;
+  const stripped = name.replace(/\.template$/, "");
+  if (!stripped.startsWith("_") || stripped.startsWith("__")) return stripped;
+  return `.${stripped.slice(1)}`;
 }

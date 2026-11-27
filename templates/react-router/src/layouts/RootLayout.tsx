@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 
-const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? "nav-link active" : "nav-link");
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  isActive ? "nav-link active" : "nav-link";
 
 export default function RootLayout() {
   return (

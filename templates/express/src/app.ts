@@ -1,5 +1,5 @@
-import express from "express";
 import type { NextFunction, Request, Response } from "express";
+import express from "express";
 // @if drizzle
 import { db } from "./db/index.ts";
 import { notes } from "./db/schema.ts";

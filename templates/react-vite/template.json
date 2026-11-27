@@ -3,8 +3,16 @@
   "label": "React + Vite",
   "description": "Single page app with React 19, Vite 8 and TypeScript",
   "stack": "react",
-  "tags": ["react", "vite", "spa", "typescript"],
+  "tags": [
+    "react",
+    "vite",
+    "spa",
+    "typescript"
+  ],
   "port": 5173,
   "run": "dev",
-  "defaultFeatures": ["eslint", "prettier", "tailwind"]
+  "defaultFeatures": [
+    "biome",
+    "tailwind"
+  ]
 }

@@ -3,9 +3,20 @@
   "label": "Hono + React (Cloudflare Workers)",
   "description": "Full-stack Worker: Hono API, React SPA, assets served by Cloudflare",
   "stack": "react",
-  "tags": ["react", "hono", "cloudflare", "workers", "fullstack"],
+  "tags": [
+    "react",
+    "hono",
+    "cloudflare",
+    "workers",
+    "fullstack"
+  ],
   "port": 5173,
   "run": "dev",
-  "defaultFeatures": ["eslint", "prettier", "tailwind"],
-  "excludeFeatures": ["docker"]
+  "defaultFeatures": [
+    "biome",
+    "tailwind"
+  ],
+  "excludeFeatures": [
+    "docker"
+  ]
 }

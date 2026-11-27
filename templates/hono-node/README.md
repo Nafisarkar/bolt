@@ -48,11 +48,9 @@ __PM_RUN__ db:studio     # browse data in Drizzle Studio
 | `__PM_RUN__ start` | Start once |
 | `__PM_RUN__ build` | Bundle to `dist/` |
 | `__PM_RUN__ typecheck` | Type-check with `tsc --noEmit` |
-// @if eslint
-| `__PM_RUN__ lint` | Lint with ESLint |
-// @endif
-// @if prettier
-| `__PM_RUN__ format` | Format with Prettier |
+// @if biome
+| `__PM_RUN__ check` | Lint + format check with Biome |
+| `__PM_RUN__ check:fix` | Apply Biome fixes and formatting |
 // @endif
 // @if vitest
 | `__PM_RUN__ test` | Run tests with Vitest |

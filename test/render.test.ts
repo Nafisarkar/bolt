@@ -23,7 +23,7 @@ const ctx: RenderContext = {
 
 describe("renderText", () => {
   it("keeps and drops @@if blocks", () => {
-    const source = ["@if tailwind", "kept", "@endif", "@if eslint", "dropped", "@endif"].join("\n");
+    const source = ["@if tailwind", "kept", "@endif", "@if biome", "dropped", "@endif"].join("\n");
     expect(renderText(source, ctx)).toBe("kept");
   });
 
@@ -50,7 +50,7 @@ describe("renderText", () => {
       "@endif",
       "c",
       "@endif",
-      "@if eslint",
+      "@if biome",
       "nope",
       "@endif",
     ].join("\n");
@@ -70,13 +70,13 @@ describe("renderText", () => {
 
 describe("evalCondition", () => {
   it("treats comma separated terms as OR", () => {
-    expect(evalCondition("eslint, tailwind", ctx)).toBe(true);
-    expect(evalCondition("eslint, prettier", ctx)).toBe(false);
+    expect(evalCondition("biome, tailwind", ctx)).toBe(true);
+    expect(evalCondition("biome, docker", ctx)).toBe(false);
   });
 
   it("supports negation", () => {
     expect(evalCondition("!tailwind", ctx)).toBe(false);
-    expect(evalCondition("!eslint", ctx)).toBe(true);
+    expect(evalCondition("!biome", ctx)).toBe(true);
   });
 });
 
@@ -86,6 +86,7 @@ describe("helpers", () => {
     expect(outputName("_env.example")).toBe(".env.example");
     expect(outputName("package.json")).toBe("package.json");
     expect(outputName("__root.tsx")).toBe("__root.tsx");
+    expect(outputName("biome.json.template")).toBe("biome.json");
   });
 
   it("detects text files", () => {
@@ -108,7 +109,7 @@ describe("parseArgs", () => {
       "my-app",
       "-t",
       "express",
-      "-f=eslint,vitest",
+      "-f=biome,vitest",
       "--pm",
       "pnpm",
       "--port=4000",
@@ -119,7 +120,7 @@ describe("parseArgs", () => {
     expect(args).toMatchObject({
       dir: "my-app",
       template: "express",
-      features: ["eslint", "vitest"],
+      features: ["biome", "vitest"],
       pm: "pnpm",
       port: 4000,
       install: false,

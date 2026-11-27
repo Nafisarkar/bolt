@@ -1,7 +1,13 @@
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { isTextFile, outputName, renderText, replaceTokens } from "./render.ts";
-import type { Feature, PkgConfig, RenderContext, ScaffoldOptions, ScaffoldResult } from "./types.ts";
+import type {
+  Feature,
+  PkgConfig,
+  RenderContext,
+  ScaffoldOptions,
+  ScaffoldResult,
+} from "./types.ts";
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -83,7 +89,10 @@ async function applyPackageJson(
   }
   if (merged.scripts && Object.keys(merged.scripts).length > 0) {
     const scripts = Object.fromEntries(
-      Object.entries(merged.scripts).map(([name, command]) => [name, replaceTokens(command, tokens)]),
+      Object.entries(merged.scripts).map(([name, command]) => [
+        name,
+        replaceTokens(command, tokens),
+      ]),
     );
     pkg.scripts = { ...pkg.scripts, ...scripts };
   }

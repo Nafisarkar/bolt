@@ -3,8 +3,15 @@
   "label": "Express (TypeScript)",
   "description": "Express 5 API server in TypeScript with Bun tooling",
   "stack": "express",
-  "tags": ["express", "api", "node", "typescript"],
+  "tags": [
+    "express",
+    "api",
+    "node",
+    "typescript"
+  ],
   "port": 3000,
   "run": "dev",
-  "defaultFeatures": ["eslint", "prettier"]
+  "defaultFeatures": [
+    "biome"
+  ]
 }

@@ -25,7 +25,7 @@ export const HELP = `
 
   Options
     -t, --template <id>     Template id (see "tt list")
-    -f, --features <ids>    Comma separated feature packs, e.g. tailwind,eslint
+    -f, --features <ids>    Comma separated feature packs, e.g. biome,tailwind
         --port <number>     Dev server port written into the project
     -p, --pm <name>         Package manager: ${PACKAGE_MANAGERS.join(" | ")} (default: bun)
         --install           Install dependencies
@@ -42,8 +42,8 @@ export const HELP = `
 
   Examples
     tt my-app
-    tt my-api --template express --features prettier,docker --no-install
-    tt web -t react-vite -f tailwind,eslint,vitest -y
+    tt my-api --template express --features biome,docker --no-install
+    tt web -t react-vite -f tailwind,vitest -y
     tt list
 `.trim();
 

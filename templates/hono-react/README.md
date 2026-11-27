@@ -66,11 +66,9 @@ Anything the Worker returns for `/api/*` stays JSON; the client handles routing.
 | `__PM_RUN__ deploy` | Build and `wrangler deploy` |
 | `__PM_RUN__ cf-typegen` | Generate binding types into `worker-configuration.d.ts` |
 | `__PM_RUN__ typecheck` | Type-check with `tsc --noEmit` |
-// @if eslint
-| `__PM_RUN__ lint` | Lint with ESLint |
-// @endif
-// @if prettier
-| `__PM_RUN__ format` | Format with Prettier |
+// @if biome
+| `__PM_RUN__ check` | Lint + format check with Biome |
+| `__PM_RUN__ check:fix` | Apply Biome fixes and formatting |
 // @endif
 // @if vitest
 | `__PM_RUN__ test` | Run client + Worker tests with Vitest |
