@@ -57,6 +57,11 @@ describe("renderText", () => {
     expect(renderText(source, ctx)).toBe("a\nb\nc");
   });
 
+  it("normalises blank lines and the trailing newline", () => {
+    const source = ["a", "", "@if vitest", "test", "@endif", "", "", "b", "", ""].join("\n");
+    expect(renderText(source, ctx)).toBe("a\n\nb\n");
+  });
+
   it("replaces tokens", () => {
     expect(renderText("# __PROJECT_TITLE__ on port __PORT__ (__PM__)", ctx)).toBe(
       "# My App on port 5173 (bun)",
@@ -71,7 +76,7 @@ describe("renderText", () => {
 describe("evalCondition", () => {
   it("treats comma separated terms as OR", () => {
     expect(evalCondition("biome, tailwind", ctx)).toBe(true);
-    expect(evalCondition("biome, docker", ctx)).toBe(false);
+    expect(evalCondition("biome, vitest", ctx)).toBe(false);
   });
 
   it("supports negation", () => {

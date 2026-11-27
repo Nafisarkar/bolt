@@ -33,7 +33,7 @@ export interface TemplateJson {
   tags?: string[];
   /** Default dev server port, injected via __PORT__. */
   port?: number;
-  /** Feature packs that make no sense for this template (e.g. docker for a Worker). */
+  /** Feature packs that make no sense for this template. */
   excludeFeatures?: string[];
   /** npm script started by "next steps", e.g. "dev". */
   run?: string;

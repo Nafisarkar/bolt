@@ -42,7 +42,7 @@ export const HELP = `
 
   Examples
     tt my-app
-    tt my-api --template express --features biome,docker --no-install
+    tt my-api --template express --features biome,drizzle --no-install
     tt web -t react-vite -f tailwind,vitest -y
     tt list
 `.trim();

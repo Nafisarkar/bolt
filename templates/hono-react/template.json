@@ -15,8 +15,5 @@
   "defaultFeatures": [
     "biome",
     "tailwind"
-  ],
-  "excludeFeatures": [
-    "docker"
   ]
 }

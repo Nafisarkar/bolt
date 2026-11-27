@@ -30,7 +30,11 @@ describe("registry", () => {
     ]);
 
     for (const template of templates) {
-      expect(template.features.map((feature) => feature.id)).toContain("biome");
+      const ids = template.features.map((feature) => feature.id);
+      expect(ids).toContain("biome");
+      expect(ids).not.toContain("docker");
+      expect(ids).not.toContain("eslint");
+      expect(ids).not.toContain("prettier");
       expect(template.port).toBeGreaterThan(0);
       if (template.stack === "react") {
         expect(template.defaultFeatures).toContain("tailwind");
@@ -43,18 +47,14 @@ describe("registry", () => {
     const react = templates.find((template) => template.id === "react-vite")!;
     const hono = templates.find((template) => template.id === "hono")!;
 
-    const reactDocker = react.features.find((feature) => feature.id === "docker")!;
-    expect(reactDocker.variant).toBe("react");
-    expect(reactDocker.variantDir).toEndWith(join("variants", "react"));
-
-    const honoDocker = hono.features.find((feature) => feature.id === "docker")!;
-    expect(honoDocker.variant).toBe("node");
-
     const reactVitest = react.features.find((feature) => feature.id === "vitest")!;
     expect(reactVitest.variant).toBe("react");
     expect(reactVitest.config.devDeps).toHaveProperty("jsdom");
 
+    expect(reactVitest.variantDir).toEndWith(join("variants", "react"));
+
     const honoVitest = hono.features.find((feature) => feature.id === "vitest")!;
+    expect(honoVitest.variant).toBeUndefined();
     expect(honoVitest.config.devDeps).not.toHaveProperty("jsdom");
   });
 
@@ -94,7 +94,7 @@ describe("scaffold", () => {
     await withTempDir(async (dir) => {
       const templates = await loadTemplates(TEMPLATES);
       const template = templates.find((item) => item.id === "react-vite")!;
-      const { selected } = resolveFeatures(template, ["biome", "tailwind", "docker"]);
+      const { selected } = resolveFeatures(template, ["biome", "tailwind", "vitest"]);
       const target = join(dir, "my-app");
 
       await scaffold({
@@ -120,8 +120,10 @@ describe("scaffold", () => {
       expect(app).not.toContain("@if");
       expect(app).toContain("Tailwind CSS is wired up");
 
-      const dockerfile = await readFile(join(target, "Dockerfile"), "utf8");
-      expect(dockerfile).toContain("nginx");
+      const viteConfig = await readFile(join(target, "vite.config.ts"), "utf8");
+      expect(viteConfig).toContain("const plugins = [react(), tailwindcss()]");
+      expect(viteConfig).not.toContain("test:");
+      expect(await Bun.file(join(target, "vitest.config.ts")).exists()).toBe(true);
       expect(await Bun.file(join(target, ".gitignore")).exists()).toBe(true);
     });
   });

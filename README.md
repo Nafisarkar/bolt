@@ -50,7 +50,6 @@ Selected per project; only the applicable ones are offered.
 | `vitest` | `test` + `test:watch`, jsdom + Testing Library (React) or supertest (Express), one example test | all |
 | `tailwind` | Tailwind v4 through `@tailwindcss/vite`, wired into `vite.config.ts` and `index.css` | React |
 | `drizzle` | Drizzle ORM schema + typed client, drizzle-kit scripts; SQLite for Node servers, D1 for Workers | Hono, Express, Hono+Cloudflare, Hono+React |
-| `docker` | Multi-stage `Dockerfile` + `.dockerignore`; nginx SPA image for React, Bun image for servers | React, Hono, Express |
 
 Every template enables `biome` by default, and React templates (`react-vite`,
 `react-router`, `react-tanstack`) also enable Tailwind v4. `tt my-app` and
@@ -86,9 +85,9 @@ Examples:
 
 ```bash
 tt web -t react-vite -f tailwind,vitest -y
-tt api --template hono --features biome,docker --no-install
+tt api --template hono --features biome,drizzle --no-install
 tt edge -t hono-cloudflare -f vitest --port 8787
-tt admin -t react-router -f tailwind,docker
+tt admin -t react-router -f tailwind,vitest
 tt tsr -t react-tanstack -f tailwind,vitest
 tt api2 -t express -f drizzle,vitest
 ```
@@ -113,8 +112,9 @@ templates/
   hono-cloudflare/
   hono-react/
   express/
-  _shared/features/     biome, vitest, tailwind, drizzle, docker
+  _shared/features/     biome, vitest, tailwind, drizzle
 test/                   bun test suites
+scripts/e2e.ts          end-to-end matrix: scaffold, install, check, test, build, smoke
 ```
 
 ## How templates work
@@ -149,7 +149,6 @@ underscore is turned into a dot on copy:
 | --- | --- |
 | `_gitignore` | `.gitignore` |
 | `_env.example` | `.env.example` |
-| `_dockerignore` | `.dockerignore` |
 | `biome.json.template` | `biome.json` |
 
 A double underscore is an escape hatch — `__root.tsx` stays `__root.tsx` — and a
@@ -225,7 +224,7 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 2. Drop in the files, using `_gitignore`, `__TOKEN__`s and `@if` blocks as needed.
 3. Add feature packs under `features/` only if the shared ones do not fit.
 4. `tt list` should show it; scaffold with `tt .playground/my-thing -t my-thing -f <packs>`.
-5. Verify the generated project: `bunx tsc --noEmit`, `bun run check`, `bun run test`, `bun run build`.
+5. Verify with `bun run e2e --only <id>` (scaffolds, installs, runs Biome, tsc, Vitest, builds and smoke-tests it).
 
 ## Development
 
@@ -233,6 +232,7 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 bun run dev        # run the CLI from source
 bun test ./test    # unit tests
 bun run typecheck  # tsc --noEmit
-bun run check      # Biome lint + format for src/ and test/
+bun run check      # Biome lint + format for src/, test/ and scripts/
 bun run build      # dist/index.js
+bun run e2e        # full matrix: 7 templates x {defaults, all add-ons} + CLI/tooling checks
 ```

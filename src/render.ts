@@ -86,7 +86,12 @@ export function renderText(text: string, ctx: RenderContext): string {
     if (isActive()) output.push(line);
   }
 
-  return replaceTokens(output.join("\n"), ctx.tokens);
+  // Removing a directive block can leave doubled blank lines or a trailing one.
+  const rendered = output
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/\n+$/, "\n");
+  return replaceTokens(rendered, ctx.tokens);
 }
 
 /** Text files that get directive + token processing. Everything else is copied raw. */

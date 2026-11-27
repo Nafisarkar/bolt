@@ -274,6 +274,13 @@ async function main(): Promise<void> {
   });
   progress.stop(`Created ${result.files.length} files in ${targetDir}`);
 
+  let installed = false;
+  if (install) {
+    log.step(`Installing dependencies with ${pm}`);
+    installed = installDeps(targetDir, pm);
+    if (!installed) log.warn(`Dependency installation failed — run "${pm} install" yourself.`);
+  }
+
   if (git) {
     const gitSpinner = spinner();
     gitSpinner.start("Initialising git repository");
@@ -283,13 +290,6 @@ async function main(): Promise<void> {
         ? "Git repository initialised"
         : "Skipped git commit (configure git, then commit manually)",
     );
-  }
-
-  let installed = false;
-  if (install) {
-    log.step(`Installing dependencies with ${pm}`);
-    installed = installDeps(targetDir, pm);
-    if (!installed) log.warn(`Dependency installation failed — run "${pm} install" yourself.`);
   }
 
   if (interactive) {

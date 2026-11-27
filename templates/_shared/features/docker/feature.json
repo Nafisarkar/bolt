@@ -1,6 +1,0 @@
-{
-  "id": "docker",
-  "label": "Docker",
-  "hint": "Dockerfile + .dockerignore for the stack",
-  "appliesTo": ["react", "hono", "express"]
-}
