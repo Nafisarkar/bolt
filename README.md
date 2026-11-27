@@ -23,7 +23,8 @@ bun link
 bolt my-app
 ```
 
-Install globally from GitHub (`prepare` builds `dist/` during the install):
+Install globally from GitHub (`dist/` is committed, so this works even when Bun
+blocks the `prepare` script):
 
 ```bash
 bun add -g github:Nafisarkar/bolt
