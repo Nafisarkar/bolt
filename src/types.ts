@@ -16,6 +16,8 @@ export interface FeatureJson extends PkgConfig {
   hint?: string;
   /** Only offer this feature for these template stacks. */
   appliesTo?: Stack[];
+  /** Only offer this feature for these template ids (wins over appliesTo). */
+  onlyFor?: string[];
   /** Per-stack overrides; also selects a `variants/<stack>` file folder. */
   variants?: Record<string, PkgConfig>;
   /** Feature that must also be selected (e.g. testing requires vitest). */
@@ -31,6 +33,8 @@ export interface TemplateJson {
   tags?: string[];
   /** Default dev server port, injected via __PORT__. */
   port?: number;
+  /** Feature packs that make no sense for this template (e.g. docker for a Worker). */
+  excludeFeatures?: string[];
   /** npm script started by "next steps", e.g. "dev". */
   run?: string;
   defaultFeatures?: string[];

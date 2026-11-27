@@ -13,6 +13,23 @@ __PM_RUN__ dev
 
 Wrangler serves the worker on <http://localhost:__PORT__>.
 
+// @if drizzle
+## Database (D1)
+
+D1 through the `DB` binding declared in `wrangler.jsonc`; schema in
+`src/db/schema.ts`, client in `src/db/index.ts`.
+
+```bash
+wrangler d1 create __PACKAGE_NAME__-db   # paste the id into wrangler.jsonc
+__PM_RUN__ db:generate                   # SQL migrations in drizzle/
+__PM_RUN__ db:migrate                    # apply locally
+__PM_RUN__ db:migrate:remote             # apply to the deployed database
+__PM_RUN__ db:studio                     # browse data in Drizzle Studio
+```
+
+`GET /api/notes` reads the `notes` table.
+// @endif
+
 ## Scripts
 
 | Command | Description |

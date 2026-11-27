@@ -5,7 +5,17 @@
   "compatibility_date": "2025-09-01",
   "observability": {
     "enabled": true
-  }
+  },
+  // @if drizzle
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "__PACKAGE_NAME__-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "drizzle"
+    }
+  ]
+  // @endif
   // Add bindings as you need them, e.g.
   // "kv_namespaces": [{ "binding": "CACHE", "id": "<id>" }]
   // "vars": { "APP_ENV": "development" }

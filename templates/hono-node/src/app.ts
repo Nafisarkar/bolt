@@ -1,5 +1,9 @@
 import { Hono } from "hono";
 import { logger } from "hono/logger";
+// @if drizzle
+import { db } from "./db/index.ts";
+import { notes } from "./db/schema.ts";
+// @endif
 
 export const app = new Hono();
 
@@ -20,6 +24,10 @@ app.get("/health", (c) =>
 );
 
 app.get("/api/hello/:name", (c) => c.json({ message: `Hello, ${c.req.param("name")}!` }));
+
+// @if drizzle
+app.get("/api/notes", async (c) => c.json(await db.select().from(notes).all()));
+// @endif
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 

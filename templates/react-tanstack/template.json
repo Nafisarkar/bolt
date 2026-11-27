@@ -1,0 +1,10 @@
+{
+  "id": "react-tanstack",
+  "label": "React + TanStack Router",
+  "description": "Type-safe React routing with TanStack Router on Vite",
+  "stack": "react",
+  "tags": ["react", "vite", "tanstack-router", "spa", "typescript"],
+  "port": 5173,
+  "run": "dev",
+  "defaultFeatures": ["eslint", "prettier", "tailwind"]
+}

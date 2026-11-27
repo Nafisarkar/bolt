@@ -23,13 +23,18 @@ describe("registry", () => {
       "express",
       "hono",
       "hono-cloudflare",
+      "hono-react",
       "react-router",
+      "react-tanstack",
       "react-vite",
     ]);
 
     for (const template of templates) {
       expect(template.features.map((feature) => feature.id)).toContain("eslint");
       expect(template.port).toBeGreaterThan(0);
+      if (template.stack === "react") {
+        expect(template.defaultFeatures).toContain("tailwind");
+      }
     }
   });
 
@@ -57,6 +62,27 @@ describe("registry", () => {
     const express = templates.find((template) => template.id === "express")!;
     expect(resolveFeatures(express, ["tailwind"]).unknown).toEqual(["tailwind"]);
     expect(resolveFeatures(express, ["vitest"]).selected.map((f) => f.id)).toEqual(["vitest"]);
+  });
+
+  it("keeps drizzle off React templates and picks the right driver files", async () => {
+    const templates = await loadTemplates(TEMPLATES);
+    const ids = templates.map((template) => template.id);
+    for (const id of ["react-vite", "react-router", "react-tanstack"]) {
+      const template = templates.find((item) => item.id === id)!;
+      expect(resolveFeatures(template, ["drizzle"]).unknown).toEqual(["drizzle"]);
+    }
+    expect(ids).toContain("hono-react");
+
+    const hono = templates.find((item) => item.id === "hono")!;
+    const honoDrizzle = hono.features.find((feature) => feature.id === "drizzle")!;
+    expect(honoDrizzle.variant).toBe("node");
+    expect(honoDrizzle.config.scripts).toHaveProperty("db:migrate", "drizzle-kit migrate");
+
+    const fullstack = templates.find((item) => item.id === "hono-react")!;
+    const fullstackDrizzle = fullstack.features.find((feature) => feature.id === "drizzle")!;
+    expect(fullstackDrizzle.variant).toBe("hono-react");
+    expect(fullstackDrizzle.variantDir).toEndWith(join("variants", "hono-react"));
+    expect(fullstackDrizzle.config.scripts?.["db:migrate"]).toContain("wrangler d1 migrations apply");
   });
 });
 
@@ -93,6 +119,40 @@ describe("scaffold", () => {
       const dockerfile = await readFile(join(target, "Dockerfile"), "utf8");
       expect(dockerfile).toContain("nginx");
       expect(await Bun.file(join(target, ".gitignore")).exists()).toBe(true);
+    });
+  });
+
+  it("renders tokens inside feature scripts and writes driver files", async () => {
+    await withTempDir(async (dir) => {
+      const templates = await loadTemplates(TEMPLATES);
+      const template = templates.find((item) => item.id === "hono-react")!;
+      const { selected } = resolveFeatures(template, ["drizzle"]);
+      const target = join(dir, "fullstack");
+
+      await scaffold({
+        template,
+        targetDir: target,
+        packageName: "fullstack",
+        title: "Fullstack",
+        description: "desc",
+        pm: "bun",
+        port: 5173,
+        features: selected.map((feature) => feature.id),
+        force: false,
+      });
+
+      const pkg = JSON.parse(await readFile(join(target, "package.json"), "utf8"));
+      expect(pkg.dependencies).toHaveProperty("drizzle-orm");
+      expect(pkg.devDependencies).toHaveProperty("drizzle-kit");
+      expect(pkg.scripts["db:migrate"]).toBe("wrangler d1 migrations apply fullstack-db --local");
+
+      expect(await Bun.file(join(target, "worker", "db", "schema.ts")).exists()).toBe(true);
+      expect(await Bun.file(join(target, "src", "db", "schema.ts")).exists()).toBe(false);
+
+      const wrangler = await readFile(join(target, "wrangler.jsonc"), "utf8");
+      expect(wrangler).toContain("d1_databases");
+      expect(wrangler).toContain("fullstack-db");
+      expect(wrangler).not.toContain("@if");
     });
   });
 

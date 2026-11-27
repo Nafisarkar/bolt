@@ -48,6 +48,10 @@ export function evalCondition(expression: string, ctx: RenderContext): boolean {
   return expression.split(",").some((term) => evalTerm(term, ctx));
 }
 
+export function replaceTokens(text: string, tokens: Record<string, string>): string {
+  return text.replace(TOKEN, (_match, key: string) => tokens[key] ?? "");
+}
+
 export function renderText(text: string, ctx: RenderContext): string {
   const lines = text.split(/\r?\n/);
   const stack: Frame[] = [];
@@ -81,10 +85,7 @@ export function renderText(text: string, ctx: RenderContext): string {
     if (isActive()) output.push(line);
   }
 
-  return output.join("\n").replace(TOKEN, (_match, key: string) => {
-    const value = ctx.tokens[key];
-    return value ?? "";
-  });
+  return replaceTokens(output.join("\n"), ctx.tokens);
 }
 
 /** Text files that get directive + token processing. Everything else is copied raw. */
@@ -139,7 +140,9 @@ export function isTextFile(path: string): boolean {
   return TEXT_EXTENSIONS.has(extension);
 }
 
-/** `_gitignore` -> `.gitignore`, `_env.example` -> `.env.example`. */
+/** `_gitignore` -> `.gitignore`, `_env.example` -> `.env.example`. A double
+ * underscore is an escape hatch for real files such as TanStack's `__root.tsx`. */
 export function outputName(name: string): string {
-  return name.startsWith("_") ? `.${name.slice(1)}` : name;
+  if (!name.startsWith("_") || name.startsWith("__")) return name;
+  return `.${name.slice(1)}`;
 }

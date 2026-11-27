@@ -45,20 +45,16 @@ async function readJson<T>(path: string): Promise<T> {
 }
 
 /**
- * Loads a feature pack. Variant config is merged `node` first, then the exact
- * stack (so `express` can override `node`), while files come from the first
- * `variants/<name>` folder that exists (stack, then `node`).
+ * Loads a feature pack. Variant config merges `node` first, then the exact
+ * stack, then the template id (most specific wins). Files come from the first
+ * `variants/<name>` folder that exists, in the same precedence.
  */
-async function loadFeature(dir: string, stack: Stack): Promise<Feature> {
+async function loadFeature(dir: string, stack: Stack, templateId: string): Promise<Feature> {
   const meta = await readJson<FeatureJson>(join(dir, "feature.json"));
-  // Config: `node` first, then the exact stack (stack wins).
-  const configOrder = [VARIANTS_FALLBACK, stack].filter(
+  const configOrder = [VARIANTS_FALLBACK, stack, templateId].filter(
     (name, index, all) => all.indexOf(name) === index,
   );
-  // Files: prefer the exact stack, then fall back to `node`.
-  const dirOrder = [stack, VARIANTS_FALLBACK].filter(
-    (name, index, all) => all.indexOf(name) === index,
-  );
+  const dirOrder = [...configOrder].reverse();
 
   let variant: string | undefined;
   let variantDir: string | undefined;
@@ -86,6 +82,7 @@ async function loadFeature(dir: string, stack: Stack): Promise<Feature> {
 async function loadFeatureDir(
   dir: string,
   stack: Stack,
+  templateId: string,
   seen: Map<string, Feature>,
 ): Promise<void> {
   if (!(await exists(dir))) return;
@@ -94,8 +91,9 @@ async function loadFeatureDir(
     if (!entry.isDirectory()) continue;
     const featureDir = join(dir, entry.name);
     if (!(await exists(join(featureDir, "feature.json")))) continue;
-    const feature = await loadFeature(featureDir, stack);
+    const feature = await loadFeature(featureDir, stack, templateId);
     if (feature.appliesTo && !feature.appliesTo.includes(stack)) continue;
+    if (feature.onlyFor && !feature.onlyFor.includes(templateId)) continue;
     // Template-local features win over shared ones.
     seen.set(feature.id, feature);
   }
@@ -117,14 +115,17 @@ export async function loadTemplates(templatesDir: string): Promise<Template[]> {
     if (!(await exists(metaPath))) continue;
     const meta = await readJson<TemplateJson>(metaPath);
     const stack = meta.stack;
+    const templateId = meta.id || entry.name;
     const features = new Map<string, Feature>();
 
-    await loadFeatureDir(join(templatesDir, "_shared", "features"), stack, features);
-    await loadFeatureDir(join(dir, "features"), stack, features);
+    await loadFeatureDir(join(templatesDir, "_shared", "features"), stack, templateId, features);
+    await loadFeatureDir(join(dir, "features"), stack, templateId, features);
+
+    for (const id of meta.excludeFeatures ?? []) features.delete(id);
 
     templates.push({
       ...meta,
-      id: meta.id || entry.name,
+      id: templateId,
       dir,
       features: [...features.values()].sort((a, b) => a.label.localeCompare(b.label)),
     });

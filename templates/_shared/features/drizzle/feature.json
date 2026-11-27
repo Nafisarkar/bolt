@@ -1,0 +1,52 @@
+{
+  "id": "drizzle",
+  "label": "Drizzle ORM",
+  "hint": "typed SQLite client, schema and drizzle-kit",
+  "onlyFor": ["hono", "express", "hono-cloudflare", "hono-react"],
+  "deps": {
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDeps": {
+    "drizzle-kit": "^0.31.11"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
+  },
+  "variants": {
+    "node": {
+      "deps": {
+        "better-sqlite3": "^13.2.0"
+      },
+      "devDeps": {
+        "@types/better-sqlite3": "^9.6.0"
+      },
+      "scripts": {
+        "db:migrate": "drizzle-kit migrate"
+      }
+    },
+    "hono": {
+      "scripts": {
+        "db:migrate": "drizzle-kit migrate"
+      }
+    },
+    "express": {
+      "scripts": {
+        "db:migrate": "drizzle-kit migrate"
+      }
+    },
+    "cloudflare": {
+      "scripts": {
+        "db:migrate": "wrangler d1 migrations apply __PACKAGE_NAME__-db --local",
+        "db:migrate:remote": "wrangler d1 migrations apply __PACKAGE_NAME__-db --remote"
+      }
+    },
+    "hono-react": {
+      "scripts": {
+        "db:migrate": "wrangler d1 migrations apply __PACKAGE_NAME__-db --local",
+        "db:migrate:remote": "wrangler d1 migrations apply __PACKAGE_NAME__-db --remote"
+      }
+    }
+  }
+}

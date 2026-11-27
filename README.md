@@ -30,8 +30,10 @@ Every question can be answered ahead of time with a flag.
 | --- | --- | --- |
 | `react-vite` | React 19 · Vite 8 · TypeScript | SPA, strict tsconfig, counter demo |
 | `react-router` | React 19 · React Router 7 · Vite 8 | Nested routes, shared layout, `NavLink` nav, 404 |
+| `react-tanstack` | React 19 · TanStack Router 1 · Vite 8 | Type-safe code-based routes, layout with `<Outlet />`, 404 |
 | `hono` | Hono 4 · `@hono/node-server` | API routes split from bootstrap, logger, JSON 404/500 |
 | `hono-cloudflare` | Hono 4 · Wrangler 4 | Worker entry, `wrangler.jsonc`, deploy script |
+| `hono-react` | Hono 4 · React 19 · Workers | One Worker: Hono at `/api/*`, React SPA from assets |
 | `express` | Express 5 · TypeScript | App split from listener, JSON body parsing, error handler |
 
 Generated apps use Bun for scripts (`bun --watch`, `bun run build`) and
@@ -48,7 +50,16 @@ Selected per project; only the applicable ones are offered.
 | `prettier` | `.prettierrc`, `.prettierignore`, `format` + `format:check` | all |
 | `vitest` | `test` + `test:watch`, jsdom + Testing Library (React) or supertest (Express), one example test | all |
 | `tailwind` | Tailwind v4 through `@tailwindcss/vite`, wired into `vite.config.ts` and `index.css` | React |
+| `drizzle` | Drizzle ORM schema + typed client, drizzle-kit scripts; SQLite for Node servers, D1 for Workers | Hono, Express, Hono+Cloudflare, Hono+React |
 | `docker` | Multi-stage `Dockerfile` + `.dockerignore`; nginx SPA image for React, Bun image for servers | React, Hono, Express |
+
+React templates (`react-vite`, `react-router`, `react-tanstack`) enable Tailwind v4
+by default: `tt my-app` and `tt my-app -y` both include it, deselect it in the
+picker, or pass `-f none` / an explicit list.
+
+`drizzle` adapts to the runtime: `better-sqlite3` on Node servers and D1 on
+Workers (binding, `wrangler d1` migration scripts and a `drizzle.config.ts` for
+`drizzle-kit generate/push/studio`).
 
 ## CLI reference
 
@@ -78,6 +89,8 @@ tt web -t react-vite -f tailwind,eslint,vitest -y
 tt api --template hono --features eslint,prettier,docker --no-install
 tt edge -t hono-cloudflare -f vitest --port 8787
 tt admin -t react-router -f tailwind,docker
+tt tsr -t react-tanstack -f tailwind,vitest
+tt api2 -t express -f drizzle,vitest
 ```
 
 ## Repository layout
@@ -95,10 +108,12 @@ src/
 templates/
   react-vite/           template.json + project files
   react-router/
+  react-tanstack/
   hono-node/
   hono-cloudflare/
+  hono-react/
   express/
-  _shared/features/     eslint, prettier, vitest, tailwind, docker
+  _shared/features/     eslint, prettier, vitest, tailwind, drizzle, docker
 test/                   bun test suites
 ```
 
@@ -136,6 +151,8 @@ underscore is turned into a dot on copy:
 | `_env.example` | `.env.example` |
 | `_prettierrc` | `.prettierrc` |
 | `_dockerignore` | `.dockerignore` |
+
+A double underscore is an escape hatch — `__root.tsx` stays `__root.tsx`.
 
 ### Conditional content
 
@@ -192,11 +209,13 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 }
 ```
 
-- `deps` / `devDeps` / `scripts` are merged into the generated `package.json`.
+- `deps` / `devDeps` / `scripts` are merged into the generated `package.json`;
+  script values get token replacement too (`__PACKAGE_NAME__` in a D1 script).
+- `appliesTo` limits a pack to template stacks, `onlyFor` to template ids.
 - Files next to `feature.json` are copied after the template files.
-- `variants/<stack>/` files are copied only for matching templates, falling back
-  to `variants/node`. Variant `deps`/`scripts` merge in the same order, so
-  `express` can extend `node`.
+- `variants/<name>/` files are copied only for matching templates. Precedence is
+  template id → stack → `node`, so `variants/hono-react` beats `variants/node`.
+  Variant deps/scripts merge in the same order, most specific last.
 
 ## Adding a template
 

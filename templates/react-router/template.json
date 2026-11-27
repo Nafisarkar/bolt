@@ -6,5 +6,5 @@
   "tags": ["react", "vite", "react-router", "spa", "typescript"],
   "port": 5173,
   "run": "dev",
-  "defaultFeatures": ["eslint", "prettier"]
+  "defaultFeatures": ["eslint", "prettier", "tailwind"]
 }

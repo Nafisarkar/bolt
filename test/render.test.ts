@@ -85,6 +85,7 @@ describe("helpers", () => {
     expect(outputName("_gitignore")).toBe(".gitignore");
     expect(outputName("_env.example")).toBe(".env.example");
     expect(outputName("package.json")).toBe("package.json");
+    expect(outputName("__root.tsx")).toBe("__root.tsx");
   });
 
   it("detects text files", () => {

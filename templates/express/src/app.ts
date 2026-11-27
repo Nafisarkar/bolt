@@ -1,5 +1,9 @@
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
+// @if drizzle
+import { db } from "./db/index.ts";
+import { notes } from "./db/schema.ts";
+// @endif
 
 export const app = express();
 
@@ -19,6 +23,12 @@ app.get("/health", (_req, res) => {
 app.get("/api/hello/:name", (req, res) => {
   res.json({ message: `Hello, ${req.params.name}!` });
 });
+
+// @if drizzle
+app.get("/api/notes", async (_req, res) => {
+  res.json(await db.select().from(notes).all());
+});
+// @endif
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });

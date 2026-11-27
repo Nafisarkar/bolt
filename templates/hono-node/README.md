@@ -13,6 +13,22 @@ __PM_RUN__ dev
 
 The API runs on <http://localhost:__PORT__>.
 
+// @if drizzle
+## Database
+
+Drizzle ORM on SQLite via `better-sqlite3`: schema in `src/db/schema.ts`, client in
+`src/db/index.ts`, local database file in `data/` (gitignored).
+
+```bash
+__PM_RUN__ db:generate   # SQL migrations in drizzle/
+__PM_RUN__ db:migrate    # apply them
+__PM_RUN__ db:push       # or push the schema directly, no migration files
+__PM_RUN__ db:studio     # browse data in Drizzle Studio
+```
+
+`GET /api/notes` reads the `notes` table.
+// @endif
+
 ## Endpoints
 
 | Method | Path | Description |
@@ -20,6 +36,9 @@ The API runs on <http://localhost:__PORT__>.
 | GET | `/` | Service info |
 | GET | `/health` | Health check |
 | GET | `/api/hello/:name` | Greeting |
+// @if drizzle
+| GET | `/api/notes` | List notes (Drizzle) |
+// @endif
 
 ## Scripts
 

@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
-import { isTextFile, outputName, renderText } from "./render.ts";
+import { isTextFile, outputName, renderText, replaceTokens } from "./render.ts";
 import type { Feature, PkgConfig, RenderContext, ScaffoldOptions, ScaffoldResult } from "./types.ts";
 
 async function exists(path: string): Promise<boolean> {
@@ -54,7 +54,11 @@ function sortKeys<T extends Record<string, unknown>>(value: T | undefined): T | 
   return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) as T;
 }
 
-async function applyPackageJson(targetDir: string, features: Feature[]): Promise<void> {
+async function applyPackageJson(
+  targetDir: string,
+  features: Feature[],
+  tokens: Record<string, string>,
+): Promise<void> {
   const path = join(targetDir, "package.json");
   if (!(await exists(path))) return;
 
@@ -78,7 +82,10 @@ async function applyPackageJson(targetDir: string, features: Feature[]): Promise
     pkg.devDependencies = sortKeys({ ...pkg.devDependencies, ...merged.devDeps });
   }
   if (merged.scripts && Object.keys(merged.scripts).length > 0) {
-    pkg.scripts = { ...pkg.scripts, ...merged.scripts };
+    const scripts = Object.fromEntries(
+      Object.entries(merged.scripts).map(([name, command]) => [name, replaceTokens(command, tokens)]),
+    );
+    pkg.scripts = { ...pkg.scripts, ...scripts };
   }
 
   await writeFile(path, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
@@ -125,7 +132,7 @@ export async function scaffold(options: ScaffoldOptions): Promise<ScaffoldResult
   }
 
   const selected = template.features.filter((feature) => featureSet.has(feature.id));
-  await applyPackageJson(targetDir, selected);
+  await applyPackageJson(targetDir, selected, ctx.tokens);
 
   for (const feature of selected) {
     const roots = [feature.dir, feature.variantDir].filter(Boolean) as string[];
