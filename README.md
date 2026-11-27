@@ -31,6 +31,12 @@ bun add -g github:Nafisarkar/bolt
 bolt my-app
 ```
 
+Run it without installing anything:
+
+```bash
+bunx github:Nafisarkar/bolt my-app
+```
+
 Or build a standalone executable:
 
 ```bash
