@@ -2,7 +2,13 @@
 
 __PROJECT_DESCRIPTION__
 
-Built with React 19, React Router 7, Vite 8 and TypeScript.
+A React 19 single-page app using React Router 7 (`react-router-dom`) on Vite 8 with
+TypeScript. Routes are declared with `createBrowserRouter` and share a layout that
+renders a `NavLink` navigation and an `<Outlet />`.
+
+## Requirements
+
+Bun is used for the dev/build scripts. If `bun` is not on your PATH, install it first.
 
 ## Getting started
 
@@ -11,32 +17,104 @@ __PM__ install
 __PM_RUN__ dev
 ```
 
-The dev server runs on <http://localhost:__PORT__>.
+Open <http://localhost:__PORT__> (the default is port 5173).
 
-## Structure
+## Project structure
 
+```text
+.
+├── index.html              # HTML shell; loads src/main.tsx
+├── package.json            # Dependencies and scripts
+├── tsconfig.json           # Strict TypeScript settings
+├── vite.config.ts          # React plugin, optional Tailwind plugin, dev port
+<!-- @if biome -->
+├── biome.json              # Biome lint and format configuration
+<!-- @endif -->
+<!-- @if vitest -->
+├── vitest.config.ts        # Vitest (jsdom) configuration
+<!-- @endif -->
+└── src/
+    ├── main.tsx            # RouterProvider entry
+    ├── router.tsx          # createBrowserRouter route table
+    ├── index.css           # Application styles
+    ├── layouts/
+    │   └── RootLayout.tsx  # Heading, NavLink navigation, <Outlet />
+    └── pages/
+        ├── Home.tsx        # "/" page with a counter
+        <!-- @if vitest -->
+        ├── Home.test.tsx   # Home test with MemoryRouter
+        <!-- @endif -->
+        ├── About.tsx       # "/about" page
+        └── NotFound.tsx    # "*" catch-all 404 page
 ```
-src/
-  main.tsx         app entry (RouterProvider)
-  router.tsx       route table
-  layouts/         shared layout with <Outlet />
-  pages/           route components
+
+## Routing
+
+`src/router.tsx` declares a single root route with `RootLayout` as its element and
+three children: the index route (`Home`), `about`, and a `*` catch-all (`NotFound`).
+The layout renders the heading, two `NavLink`s with an active class, and an
+`<Outlet />` where the matched child renders.
+
+To add a page, create the component and add it to the `children` array:
+
+```tsx
+import Settings from "./pages/Settings.tsx";
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <RootLayout />,
+    children: [
+      { index: true, element: <Home /> },
+      { path: "about", element: <About /> },
+      { path: "settings", element: <Settings /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+]);
 ```
+
+Because the route is a child of the layout, it renders inside the layout's
+`<Outlet />` and keeps the navigation.
 
 ## Scripts
 
 | Command | Description |
 | --- | --- |
-| `__PM_RUN__ dev` | Start the dev server |
-| `__PM_RUN__ build` | Build for production into `dist/` |
-| `__PM_RUN__ preview` | Preview the production build |
+| `__PM_RUN__ dev` | Start the Vite development server |
+| `__PM_RUN__ build` | Build production assets into `dist/` |
+| `__PM_RUN__ preview` | Serve the production build locally |
 | `__PM_RUN__ typecheck` | Type-check with `tsc --noEmit` |
-// @if biome
-| `__PM_RUN__ check` | Lint + format check with Biome |
+<!-- @if biome -->
+| `__PM_RUN__ check` | Run Biome lint and format checks |
 | `__PM_RUN__ check:fix` | Apply Biome fixes and formatting |
-// @endif
-// @if vitest
-| `__PM_RUN__ test` | Run unit tests with Vitest |
-// @endif
+| `__PM_RUN__ lint` | Run Biome lint only |
+| `__PM_RUN__ format` | Format files with Biome |
+<!-- @endif -->
+<!-- @if vitest -->
+| `__PM_RUN__ test` | Run the Vitest suite once |
+| `__PM_RUN__ test:watch` | Run Vitest in watch mode |
+<!-- @endif -->
+
+<!-- @if tailwind -->
+## Styling
+
+Tailwind CSS v4 is wired through the `@tailwindcss/vite` plugin in `vite.config.ts`,
+and `src/index.css` starts with `@import "tailwindcss";`. Layout and page styles are
+plain CSS classes; the Home page adds a Tailwind-styled note.
+<!-- @endif -->
+
+<!-- @if vitest -->
+## Testing
+
+Vitest uses jsdom and `src/test/setup.ts`. Because pages rely on router context,
+`src/pages/Home.test.tsx` wraps the page in `MemoryRouter` and asserts the heading.
+<!-- @endif -->
+
+## Production build
+
+`__PM_RUN__ build` writes static assets to `dist/`. For client-side routing on a
+static host, configure a fallback so unknown paths serve `index.html`; the
+`__PM_RUN__ preview` server already does this.
 
 Created with templatetree on __YEAR__.

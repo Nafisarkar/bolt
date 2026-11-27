@@ -115,6 +115,7 @@ templates/
   _shared/features/     biome, vitest, tailwind, drizzle
 test/                   bun test suites
 scripts/e2e.ts          end-to-end matrix: scaffold, install, check, test, build, smoke
+scripts/check-readme.ts structural checks for generated READMEs (fences, headings, tables)
 ```
 
 ## How templates work

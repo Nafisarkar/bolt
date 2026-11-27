@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { loadTemplates } from "../src/registry.ts";
 import type { Template } from "../src/types.ts";
+import { validateMarkdown } from "./check-readme.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const CLI = join(ROOT, "dist", "index.js");
@@ -257,6 +258,12 @@ async function verifyProject(
   }
 
   await assertRendered(dir);
+
+  const readmeProblems = validateMarkdown(await readFile(join(dir, "README.md"), "utf8"));
+  if (readmeProblems.length > 0) {
+    const summary = readmeProblems.map((problem) => `line ${problem.line}: ${problem.message}`);
+    throw new Error(`README:\n${summary.slice(0, 5).join("\n")}`);
+  }
   expectTrue(
     (await exists(join(dir, "biome.json"))) === features.includes("biome"),
     "biome.json presence mismatch",
