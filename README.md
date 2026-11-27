@@ -26,7 +26,7 @@ bolt my-app
 Install globally from GitHub (`prepare` builds `dist/` during the install):
 
 ```bash
-bun add -g github:OWNER/bolt
+bun add -g github:Nafisarkar/bolt
 bolt my-app
 ```
 
