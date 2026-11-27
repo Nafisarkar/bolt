@@ -1,6 +1,9 @@
 /* @if tailwind */
 @import "tailwindcss";
 /* @endif */
+/* @if shadcn */
+@import "./shadcn.css";
+/* @endif */
 
 :root {
   color-scheme: light dark;

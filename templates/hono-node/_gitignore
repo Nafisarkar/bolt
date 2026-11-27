@@ -7,7 +7,7 @@ coverage
 .DS_Store
 *.log
 .wrangler
-# @if drizzle
+# @if drizzle, better-auth
 data
 *.db
 *.db-shm

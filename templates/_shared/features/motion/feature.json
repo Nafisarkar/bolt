@@ -1,0 +1,9 @@
+{
+  "id": "motion",
+  "label": "Motion",
+  "hint": "animations with motion/react",
+  "appliesTo": ["react"],
+  "deps": {
+    "motion": "^14.14.0"
+  }
+}

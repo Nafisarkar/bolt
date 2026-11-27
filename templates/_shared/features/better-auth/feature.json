@@ -1,0 +1,17 @@
+{
+  "id": "better-auth",
+  "label": "Better Auth",
+  "hint": "email/password auth with SQLite",
+  "onlyFor": ["hono", "express"],
+  "deps": {
+    "better-auth": "^1.7.28",
+    "better-sqlite3": "^13.2.0"
+  },
+  "devDeps": {
+    "@types/better-sqlite3": "^9.6.0"
+  },
+  "scripts": {
+    "auth:secret": "bunx @better-auth/cli secret",
+    "auth:migrate": "bunx @better-auth/cli migrate --config src/auth.ts -y"
+  }
+}

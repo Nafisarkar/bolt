@@ -1,3 +1,6 @@
+// @if shadcn
+import { fileURLToPath, URL } from "node:url";
+// @endif
 import { cloudflare } from "@cloudflare/vite-plugin";
 // @if tailwind
 import tailwindcss from "@tailwindcss/vite";
@@ -14,5 +17,8 @@ const plugins = [react(), cloudflare()];
 
 export default defineConfig({
   plugins,
+  // @if shadcn
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // @endif
   server: { port: __PORT__ },
 });

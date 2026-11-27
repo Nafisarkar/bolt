@@ -1,0 +1,16 @@
+{
+  "id": "cors",
+  "label": "CORS",
+  "hint": "cross-origin middleware",
+  "onlyFor": ["hono", "hono-cloudflare", "hono-react", "express"],
+  "variants": {
+    "express": {
+      "deps": {
+        "cors": "^2.8.6"
+      },
+      "devDeps": {
+        "@types/cors": "^2.8.19"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "jotai",
+  "label": "Jotai",
+  "hint": "atomic state management",
+  "appliesTo": ["react"],
+  "deps": {
+    "jotai": "^3.0.2"
+  }
+}

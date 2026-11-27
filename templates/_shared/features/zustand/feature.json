@@ -1,0 +1,9 @@
+{
+  "id": "zustand",
+  "label": "Zustand",
+  "hint": "tiny typed global store",
+  "appliesTo": ["react"],
+  "deps": {
+    "zustand": "^5.1.0"
+  }
+}

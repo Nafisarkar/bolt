@@ -1,3 +1,6 @@
+// @if shadcn
+import { fileURLToPath, URL } from "node:url";
+// @endif
 // @if tailwind
 import tailwindcss from "@tailwindcss/vite";
 // @endif
@@ -13,5 +16,8 @@ const plugins = [react()];
 
 export default defineConfig({
   plugins,
+  // @if shadcn
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // @endif
   server: { port: __PORT__ },
 });

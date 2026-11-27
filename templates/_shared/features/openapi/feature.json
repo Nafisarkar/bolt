@@ -1,0 +1,10 @@
+{
+  "id": "openapi",
+  "label": "OpenAPI (Hono)",
+  "hint": "typed OpenAPI routes and /api/doc",
+  "onlyFor": ["hono", "hono-cloudflare", "hono-react"],
+  "deps": {
+    "@hono/zod-openapi": "^1.6.3",
+    "zod": "^4.6.7"
+  }
+}

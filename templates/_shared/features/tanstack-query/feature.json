@@ -1,0 +1,10 @@
+{
+  "id": "tanstack-query",
+  "label": "TanStack Query",
+  "hint": "server state, caching and devtools",
+  "appliesTo": ["react"],
+  "deps": {
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query-devtools": "^5.108.4"
+  }
+}

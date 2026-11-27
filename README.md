@@ -77,9 +77,21 @@ Selected per project; only the applicable ones are offered.
 | `vitest` | `test` + `test:watch`, jsdom + Testing Library (React) or supertest (Express), one example test | all |
 | `tailwind` | Tailwind v4 through `@tailwindcss/vite`, wired into `vite.config.ts` and `index.css` | React |
 | `drizzle` | Drizzle ORM schema + typed client, drizzle-kit scripts; SQLite for Node servers, D1 for Workers | Hono, Express, Hono+Cloudflare, Hono+React |
+| `tanstack-query` | QueryClient provider, shared client config, devtools | React |
+| `shadcn` | `cn()` helper, Button component, neutral theme tokens, `components.json`; requires Tailwind | React |
+| `zustand` | Typed global store (`src/store/counter.ts`) | React |
+| `jotai` | Atomic state example (`src/store/atoms.ts`) | React |
+| `tanstack-table` | Sortable headless table example (TanStack Table 8) | React |
+| `motion` | `motion/react` animated card | React |
+| `better-auth` | Email/password auth on SQLite, mounted at `/api/auth/*` | Hono, Express |
+| `zod-validation` | Zod-validated `POST /api/validate` | Hono, Express, Workers, Hono+React |
+| `openapi` | `@hono/zod-openapi` routes and `/api/doc` spec | Hono, Workers, Hono+React |
+| `rate-limit` | 60 requests/minute per client (Node servers) | Hono, Express |
+| `cors` | CORS middleware for the API | Hono, Express, Workers, Hono+React |
 
 Every template enables `biome` by default, and React templates (`react-vite`,
-`react-router`, `react-tanstack`) also enable Tailwind v4. `bolt my-app` and
+`react-router`, `react-tanstack`, `hono-react`) also enable Tailwind v4. Every
+other pack is opt-in — pick them in the prompt or with `-f`. `bolt my-app` and
 `bolt my-app -y` both include them; deselect in the picker, or pass `-f none` /
 an explicit list.
 
@@ -241,6 +253,7 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 - `deps` / `devDeps` / `scripts` are merged into the generated `package.json`;
   script values get token replacement too (`__PACKAGE_NAME__` in a D1 script).
 - `appliesTo` limits a pack to template stacks, `onlyFor` to template ids.
+- `requires` pulls in another pack (for example `shadcn` requires `tailwind`).
 - Files next to `feature.json` are copied after the template files.
 - `variants/<name>/` files are copied only for matching templates. Precedence is
   template id → stack → `node`, so `variants/hono-react` beats `variants/node`.

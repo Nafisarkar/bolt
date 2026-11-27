@@ -39,7 +39,12 @@ export function validateMarkdown(text: string): MarkdownProblem[] {
         add(index, `heading not followed by blank line: ${line}`);
       } else {
         const after = lines[index + 2] ?? "";
-        if (after.trim() === "" || /^#{1,6}\s/.test(after)) add(index, `empty section: ${line}`);
+        const level = (line.match(/^#+/) ?? [""])[0].length;
+        const afterLevel = (/^#+/.exec(after.trim()) ?? [""])[0].length;
+        const deeperHeading = afterLevel > level;
+        if (after.trim() === "" || (/^#{1,6}\s/.test(after) && !deeperHeading)) {
+          add(index, `empty section: ${line}`);
+        }
       }
     }
 

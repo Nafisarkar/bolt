@@ -1,0 +1,17 @@
+{
+  "id": "shadcn",
+  "label": "shadcn/ui",
+  "hint": "Button, cn() helper, theme tokens and components.json",
+  "appliesTo": ["react"],
+  "requires": ["tailwind"],
+  "deps": {
+    "@radix-ui/react-slot": "^1.5.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.82.0",
+    "tailwind-merge": "^3.7.1"
+  },
+  "devDeps": {
+    "@types/node": "^26.6.11"
+  }
+}

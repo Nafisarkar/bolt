@@ -80,6 +80,13 @@ Drizzle is enabled) and returns JSON for missing routes and unhandled errors.
 | GET | `/api/health` | Status, runtime and environment |
 | GET | `/api/hello` | Greeting used by the client |
 | GET | `/api/hello/:name` | Greeting for the given name |
+<!-- @if zod-validation -->
+| POST | `/api/validate` | Zod-validated body echo |
+<!-- @endif -->
+<!-- @if openapi -->
+| GET | `/api/items` | Documented sample route |
+| GET | `/api/doc` | OpenAPI 3.1 document |
+<!-- @endif -->
 <!-- @if drizzle -->
 | GET | `/api/notes` | All rows from the D1 notes table |
 <!-- @endif -->
@@ -172,5 +179,98 @@ This builds the client and Worker, then deploys with Wrangler. Keep the `Env`
 interface in `worker/index.ts` in sync with bindings added to `wrangler.jsonc`, and
 run `__PM_RUN__ cf-typegen` after changing bindings. Secrets are set with
 `wrangler secret put NAME`.
+
+<!-- @if tanstack-query, shadcn, zustand, jotai, tanstack-table, motion -->
+## Optional add-ons
+
+<!-- @if tanstack-query -->
+### TanStack Query
+
+`src/providers.tsx` wraps the app in a `QueryClientProvider` (mounted in
+`src/main.tsx`) using the shared client from `src/lib/query-client.ts`. Use
+`useQuery` / `useMutation` from `@tanstack/react-query`; devtools are included.
+<!-- @endif -->
+
+<!-- @if shadcn -->
+### shadcn/ui
+
+`components.json`, the `cn()` helper in `src/lib/utils.ts`, theme tokens in
+`src/shadcn.css` (imported by `src/index.css`) and a `Button` in
+`src/components/ui/button.tsx` are ready to use. The `@/*` alias points at `src/`.
+Add more components with `bunx shadcn@latest add card`.
+<!-- @endif -->
+
+<!-- @if zustand -->
+### Zustand
+
+A typed store lives in `src/store/counter.ts` (`useCounterStore`). Read `count`,
+call `increment()` or `reset()` from any component.
+<!-- @endif -->
+
+<!-- @if jotai -->
+### Jotai
+
+Atomic state lives in `src/store/atoms.ts`: `countAtom`, `incrementAtom` and
+`resetAtom`. Use `useAtom(countAtom)` with `useSetAtom(incrementAtom)`.
+<!-- @endif -->
+
+<!-- @if tanstack-table -->
+### TanStack Table
+
+`src/components/example-table.tsx` renders a sortable table with TanStack Table 8.
+Click a header to sort; replace the sample data and columns with your own.
+<!-- @endif -->
+
+<!-- @if motion -->
+### Motion
+
+`src/components/motion-card.tsx` animates with `motion/react` using initial,
+animate and hover states.
+<!-- @endif -->
+<!-- @endif -->
+
+<!-- @if cors, rate-limit, zod-validation, openapi, better-auth -->
+## Optional add-ons
+
+<!-- @if cors -->
+### CORS
+
+Cross-origin middleware is enabled for the API. On Node servers the allowed origin
+can be set with `CORS_ORIGIN`.
+<!-- @endif -->
+
+<!-- @if rate-limit -->
+### Rate limiting
+
+API requests are limited to 60 per minute per client using an in-memory store.
+<!-- @endif -->
+
+<!-- @if zod-validation -->
+### Request validation
+
+`POST /api/validate` validates its JSON body with Zod and returns `400` with the
+issues when the payload is invalid.
+<!-- @endif -->
+
+<!-- @if openapi -->
+### OpenAPI
+
+Routes built with `@hono/zod-openapi`. The generated specification is served at
+`/api/doc`; `GET /api/items` is a documented sample route.
+<!-- @endif -->
+
+<!-- @if better-auth -->
+### Better Auth
+
+Email/password auth is mounted at `/api/auth/*` and stores users in
+`data/auth.db`. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.env`, then
+create the auth tables:
+
+```bash
+__PM_RUN__ auth:secret   # prints a secret to paste into .env
+__PM_RUN__ auth:migrate  # creates user, session, account and verification tables
+```
+<!-- @endif -->
+<!-- @endif -->
 
 Created with bolt on __YEAR__.

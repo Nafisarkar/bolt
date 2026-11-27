@@ -1,0 +1,9 @@
+{
+  "id": "tanstack-table",
+  "label": "TanStack Table",
+  "hint": "headless sortable table (v8)",
+  "appliesTo": ["react"],
+  "deps": {
+    "@tanstack/react-table": "^8.21.3"
+  }
+}

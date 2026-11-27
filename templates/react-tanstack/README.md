@@ -117,4 +117,53 @@ would need a router context.
 `__PM_RUN__ build` writes static assets to `dist/`. Configure your host to fall back
 to `index.html` for unknown paths so client-side routes keep working on refresh.
 
+<!-- @if tanstack-query, shadcn, zustand, jotai, tanstack-table, motion -->
+## Optional add-ons
+
+<!-- @if tanstack-query -->
+### TanStack Query
+
+`src/providers.tsx` wraps the app in a `QueryClientProvider` (mounted in
+`src/main.tsx`) using the shared client from `src/lib/query-client.ts`. Use
+`useQuery` / `useMutation` from `@tanstack/react-query`; devtools are included.
+<!-- @endif -->
+
+<!-- @if shadcn -->
+### shadcn/ui
+
+`components.json`, the `cn()` helper in `src/lib/utils.ts`, theme tokens in
+`src/shadcn.css` (imported by `src/index.css`) and a `Button` in
+`src/components/ui/button.tsx` are ready to use. The `@/*` alias points at `src/`.
+Add more components with `bunx shadcn@latest add card`.
+<!-- @endif -->
+
+<!-- @if zustand -->
+### Zustand
+
+A typed store lives in `src/store/counter.ts` (`useCounterStore`). Read `count`,
+call `increment()` or `reset()` from any component.
+<!-- @endif -->
+
+<!-- @if jotai -->
+### Jotai
+
+Atomic state lives in `src/store/atoms.ts`: `countAtom`, `incrementAtom` and
+`resetAtom`. Use `useAtom(countAtom)` with `useSetAtom(incrementAtom)`.
+<!-- @endif -->
+
+<!-- @if tanstack-table -->
+### TanStack Table
+
+`src/components/example-table.tsx` renders a sortable table with TanStack Table 8.
+Click a header to sort; replace the sample data and columns with your own.
+<!-- @endif -->
+
+<!-- @if motion -->
+### Motion
+
+`src/components/motion-card.tsx` animates with `motion/react` using initial,
+animate and hover states.
+<!-- @endif -->
+<!-- @endif -->
+
 Created with bolt on __YEAR__.

@@ -1,0 +1,26 @@
+{
+  "id": "zod-validation",
+  "label": "Zod validation",
+  "hint": "typed request body validation",
+  "onlyFor": ["hono", "hono-cloudflare", "hono-react", "express"],
+  "deps": {
+    "zod": "^4.6.7"
+  },
+  "variants": {
+    "hono": {
+      "deps": {
+        "@hono/zod-validator": "^0.9.1"
+      }
+    },
+    "cloudflare": {
+      "deps": {
+        "@hono/zod-validator": "^0.9.1"
+      }
+    },
+    "hono-react": {
+      "deps": {
+        "@hono/zod-validator": "^0.9.1"
+      }
+    }
+  }
+}

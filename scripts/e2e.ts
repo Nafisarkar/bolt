@@ -247,6 +247,15 @@ async function verifyProject(
     ["tailwind", "tailwindcss", "devDeps"],
     ["vitest", "vitest", "devDeps"],
     ["drizzle", "drizzle-orm", "deps"],
+    ["tanstack-query", "@tanstack/react-query", "deps"],
+    ["shadcn", "class-variance-authority", "deps"],
+    ["zustand", "zustand", "deps"],
+    ["jotai", "jotai", "deps"],
+    ["tanstack-table", "@tanstack/react-table", "deps"],
+    ["motion", "motion", "deps"],
+    ["better-auth", "better-auth", "deps"],
+    ["openapi", "@hono/zod-openapi", "deps"],
+    ["zod-validation", "zod", "deps"],
   ];
   for (const [feature, dependency, kind] of featureChecks) {
     const bucket = kind === "deps" ? deps : devDeps;
@@ -318,6 +327,7 @@ async function verifyProject(
         const notes = await waitForHttp(`http://${host}:${port}/api/notes`);
         expectTrue(Array.isArray(JSON.parse(await notes.text())), "/api/notes not an array");
       }
+      await checkApiExtras(`http://${host}:${port}`, features);
     } finally {
       server.stop();
     }
@@ -338,6 +348,7 @@ async function verifyProject(
           const notes = await waitForHttp(`http://${host}:${port}/api/notes`);
           expectTrue(Array.isArray(JSON.parse(await notes.text())), "/api/notes not an array");
         }
+        await checkApiExtras(`http://${host}:${port}`, features);
       }
     } finally {
       server.stop();
@@ -346,6 +357,7 @@ async function verifyProject(
   }
 
   if (features.includes("drizzle")) await prepareDatabase(dir);
+  if (features.includes("better-auth")) await prepareAuth(dir);
   const server = await startServer(["bun", "run", "src/index.ts"], dir, {
     PORT: String(port),
   });
@@ -356,14 +368,61 @@ async function verifyProject(
       const notes = await waitForHttp(`http://${host}:${port}/api/notes`);
       expectTrue(Array.isArray(JSON.parse(await notes.text())), "/api/notes not an array");
     }
+    await checkApiExtras(`http://${host}:${port}`, features);
   } finally {
     server.stop();
   }
 }
 
+async function prepareAuth(dir: string): Promise<void> {
+  await run(["bun", "run", "auth:migrate"], dir, { timeout: 300_000 });
+}
+
 async function prepareDatabase(dir: string): Promise<void> {
   await run(["bun", "run", "db:generate"], dir, { timeout: 120_000 });
   await run(["bun", "run", "db:migrate"], dir, { timeout: 180_000 });
+}
+
+/** Checks the API add-ons that have runtime behaviour. */
+async function checkApiExtras(base: string, features: string[]): Promise<void> {
+  if (features.includes("zod-validation")) {
+    const valid = await fetch(`${base}/api/validate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "hello" }),
+    });
+    expectTrue(valid.status === 200, `POST /api/validate returned ${valid.status}`);
+    await expectJson(valid, { valid: true });
+
+    const invalid = await fetch(`${base}/api/validate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "" }),
+    });
+    expectTrue(invalid.status === 400, `invalid body returned ${invalid.status}`);
+  }
+
+  if (features.includes("openapi")) {
+    const doc = await waitForHttp(`${base}/api/doc`);
+    expectTrue(doc.status === 200, `/api/doc returned ${doc.status}`);
+    const spec = (await doc.json()) as { openapi?: string };
+    expectTrue(typeof spec.openapi === "string", "/api/doc is not an OpenAPI document");
+  }
+
+  if (features.includes("better-auth")) {
+    const health = await waitForHttp(`${base}/api/auth/ok`);
+    await expectJson(health, { ok: true });
+  }
+
+  if (features.includes("cors")) {
+    const response = await fetch(`${base}/api/hello/probe`, {
+      headers: { Origin: "https://example.com" },
+    });
+    expectTrue(
+      response.headers.has("access-control-allow-origin"),
+      "missing access-control-allow-origin header",
+    );
+  }
 }
 
 async function expectJson(response: Response, expected: Record<string, unknown>): Promise<void> {

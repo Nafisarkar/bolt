@@ -27,6 +27,16 @@ save.
 | GET | `/` | Service name and greeting |
 | GET | `/health` | Status and process uptime |
 | GET | `/api/hello/:name` | Greeting for the given name |
+<!-- @if zod-validation -->
+| POST | `/api/validate` | Zod-validated body echo |
+<!-- @endif -->
+<!-- @if openapi -->
+| GET | `/api/items` | Documented sample route |
+| GET | `/api/doc` | OpenAPI 3.1 document |
+<!-- @endif -->
+<!-- @if better-auth -->
+| ALL | `/api/auth/*` | Better Auth endpoints |
+<!-- @endif -->
 <!-- @if drizzle -->
 | GET | `/api/notes` | All rows from the notes table |
 <!-- @endif -->
@@ -80,6 +90,10 @@ generic `500`. Express 5 forwards rejected async handlers to that error handler.
 | `__PM_RUN__ test` | Run the Vitest suite once |
 | `__PM_RUN__ test:watch` | Run Vitest in watch mode |
 <!-- @endif -->
+<!-- @if better-auth -->
+| `__PM_RUN__ auth:secret` | Generate a Better Auth secret |
+| `__PM_RUN__ auth:migrate` | Create the auth tables in `data/auth.db` |
+<!-- @endif -->
 <!-- @if drizzle -->
 | `__PM_RUN__ db:generate` | Generate SQL migrations from the schema |
 | `__PM_RUN__ db:migrate` | Apply generated migrations |
@@ -126,5 +140,49 @@ import the table and the shared `db` client in `src/app.ts` to expose routes for
 
 `__PM_RUN__ build` bundles the server to `dist/index.js` with Node as the target. Run
 it with `node dist/index.js` (or `bun dist/index.js`) with `PORT` set as needed.
+
+<!-- @if cors, rate-limit, zod-validation, openapi, better-auth -->
+## Optional add-ons
+
+<!-- @if cors -->
+### CORS
+
+Cross-origin middleware is enabled for the API. On Node servers the allowed origin
+can be set with `CORS_ORIGIN`.
+<!-- @endif -->
+
+<!-- @if rate-limit -->
+### Rate limiting
+
+API requests are limited to 60 per minute per client using an in-memory store.
+<!-- @endif -->
+
+<!-- @if zod-validation -->
+### Request validation
+
+`POST /api/validate` validates its JSON body with Zod and returns `400` with the
+issues when the payload is invalid.
+<!-- @endif -->
+
+<!-- @if openapi -->
+### OpenAPI
+
+Routes built with `@hono/zod-openapi`. The generated specification is served at
+`/api/doc`; `GET /api/items` is a documented sample route.
+<!-- @endif -->
+
+<!-- @if better-auth -->
+### Better Auth
+
+Email/password auth is mounted at `/api/auth/*` and stores users in
+`data/auth.db`. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.env`, then
+create the auth tables:
+
+```bash
+__PM_RUN__ auth:secret   # prints a secret to paste into .env
+__PM_RUN__ auth:migrate  # creates user, session, account and verification tables
+```
+<!-- @endif -->
+<!-- @endif -->
 
 Created with bolt on __YEAR__.
