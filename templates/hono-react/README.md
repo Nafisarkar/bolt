@@ -173,4 +173,4 @@ interface in `worker/index.ts` in sync with bindings added to `wrangler.jsonc`, 
 run `__PM_RUN__ cf-typegen` after changing bindings. Secrets are set with
 `wrangler secret put NAME`.
 
-Created with templatetree on __YEAR__.
+Created with bolt on __YEAR__.

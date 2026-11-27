@@ -1,5 +1,5 @@
 /**
- * End-to-end verification for templatetree.
+ * End-to-end verification for bolt.
  *
  *   bun run e2e            # full matrix (defaults + all add-ons + minimal)
  *   bun run e2e --quick    # defaults only, no runtime smoke tests
@@ -514,10 +514,10 @@ async function cliCases(workDir: string): Promise<void> {
   await check("cli", "git init creates a clean first commit", async () => {
     const target = join(templateDir, "git-app");
     const env = {
-      GIT_AUTHOR_NAME: "templatetree",
-      GIT_AUTHOR_EMAIL: "e2e@example.com",
-      GIT_COMMITTER_NAME: "templatetree",
-      GIT_COMMITTER_EMAIL: "e2e@example.com",
+      GIT_AUTHOR_NAME: "bolt",
+      GIT_AUTHOR_EMAIL: "bolt@example.com",
+      GIT_COMMITTER_NAME: "bolt",
+      GIT_COMMITTER_EMAIL: "bolt@example.com",
     };
     await run(
       ["bun", CLI, target, "-t", "hono", "-f", "vitest", "--install", "--git", "--no-open"],
@@ -646,14 +646,14 @@ async function negativeChecks(workDir: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  console.log(`templatetree e2e${QUICK ? " (quick)" : ""}`);
+  console.log(`bolt e2e${QUICK ? " (quick)" : ""}`);
   await run(["bun", "run", "build"], ROOT);
   console.log("  built dist/index.js");
 
   const templates = (await loadTemplates(join(ROOT, "templates"))).filter(
     (template) => !ONLY || template.id === ONLY,
   );
-  const workDir = await mkdtemp(join(tmpdir(), "tt-e2e-"));
+  const workDir = await mkdtemp(join(tmpdir(), "bolt-e2e-"));
 
   console.log(`\ntemplates (${templates.length}), work dir ${workDir}`);
   await templateMatrix(templates, workDir);

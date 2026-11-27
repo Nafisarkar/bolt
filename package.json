@@ -1,12 +1,12 @@
 {
-  "name": "templatetree",
+  "name": "bolt-cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Scaffold React, Hono and Express apps from a local template tree",
+  "description": "Bolt — scaffold React, Hono and Express apps from a local template tree",
   "bin": {
-    "tt": "./dist/index.js",
-    "templatetree": "./dist/index.js"
+    "bolt": "./dist/index.js",
+    "tt": "./dist/index.js"
   },
   "files": [
     "dist",
@@ -19,11 +19,11 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "build": "bun build src/index.ts --target bun --outdir dist --minify",
+    "build:bin": "bun build --compile --minify src/index.ts --outfile dist/bolt",
     "typecheck": "tsc --noEmit",
     "link": "bun run build && bun link",
+    "prepare": "bun run build",
     "test": "bun test ./test",
-    "check": "biome check .",
-    "check:fix": "biome check --write .",
     "e2e": "bun scripts/e2e.ts"
   },
   "dependencies": {
@@ -33,5 +33,6 @@
     "@types/bun": "^1.4.5",
     "typescript": "^7.0.2",
     "@biomejs/biome": "^2.6.9"
-  }
+  },
+  "repository": "github:OWNER/bolt"
 }

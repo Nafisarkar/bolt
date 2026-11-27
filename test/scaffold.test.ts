@@ -8,7 +8,7 @@ import { scaffold } from "../src/scaffold.ts";
 const TEMPLATES = resolve(import.meta.dir, "../templates");
 
 async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), "templatetree-"));
+  const dir = await mkdtemp(join(tmpdir(), "bolt-"));
   try {
     return await fn(dir);
   } finally {

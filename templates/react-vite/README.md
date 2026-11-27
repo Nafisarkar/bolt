@@ -86,4 +86,4 @@ Vitest runs in jsdom with `src/test/setup.ts` loaded. `src/App.test.tsx` renders
 `__PM_RUN__ build` writes static assets to `dist/`. Serve them with
 `__PM_RUN__ preview` locally, or copy `dist/` to any static host.
 
-Created with templatetree on __YEAR__.
+Created with bolt on __YEAR__.

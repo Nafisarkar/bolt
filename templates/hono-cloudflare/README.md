@@ -144,4 +144,4 @@ migration, and apply it to both databases.
 __PM_RUN__ deploy
 ```
 
-Created with templatetree on __YEAR__.
+Created with bolt on __YEAR__.

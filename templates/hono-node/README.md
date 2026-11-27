@@ -126,4 +126,4 @@ import the table and the shared `db` client in `src/app.ts` to expose routes for
 `__PM_RUN__ build` bundles the server to `dist/index.js` with Node as the target. Run
 it with `node dist/index.js` (or `bun dist/index.js`) with `PORT` set as needed.
 
-Created with templatetree on __YEAR__.
+Created with bolt on __YEAR__.

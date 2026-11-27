@@ -1,24 +1,44 @@
-# templatetree
+# bolt
 
-A personal scaffolding CLI. `tt` drops a ready-to-run React, Hono or Express
+A personal scaffolding CLI. `bolt` drops a ready-to-run React, Hono or Express
 app into a folder, with the add-ons you actually use.
 
 Templates are plain files in this repo — no remote fetches, no generators to
 fight. Edit a template, it applies to the next scaffold.
 
 ```bash
-tt my-app            # interactive
-tt my-api -t express # straight to a template
-tt list              # what is available
+bolt my-app            # interactive
+bolt my-api -t express # straight to a template
+bolt list              # what is available
 ```
 
-## Quick start
+## Install
+
+Link the repo locally (builds `dist/` and adds `bolt` plus the `tt` alias to your
+PATH):
 
 ```bash
 bun install
-bun link           # builds dist/ and puts `tt` on your PATH
-tt my-app
+bun link
+bolt my-app
 ```
+
+Install globally from GitHub (`prepare` builds `dist/` during the install):
+
+```bash
+bun add -g github:OWNER/bolt
+bolt my-app
+```
+
+Or build a standalone executable:
+
+```bash
+bun run build:bin        # dist/bolt.exe (Windows) or dist/bolt
+./dist/bolt list
+```
+
+The binary looks for `templates/` next to itself and one level up; set
+`BOLT_TEMPLATES=/path/to/templates` to point anywhere else.
 
 The interactive flow asks for: project name → template → add-ons → port →
 package manager → install dependencies → git init → open editor.
@@ -52,8 +72,8 @@ Selected per project; only the applicable ones are offered.
 | `drizzle` | Drizzle ORM schema + typed client, drizzle-kit scripts; SQLite for Node servers, D1 for Workers | Hono, Express, Hono+Cloudflare, Hono+React |
 
 Every template enables `biome` by default, and React templates (`react-vite`,
-`react-router`, `react-tanstack`) also enable Tailwind v4. `tt my-app` and
-`tt my-app -y` both include them; deselect in the picker, or pass `-f none` /
+`react-router`, `react-tanstack`) also enable Tailwind v4. `bolt my-app` and
+`bolt my-app -y` both include them; deselect in the picker, or pass `-f none` /
 an explicit list.
 
 `drizzle` adapts to the runtime: `better-sqlite3` on Node servers and D1 on
@@ -63,8 +83,8 @@ Workers (binding, `wrangler d1` migration scripts and a `drizzle.config.ts` for
 ## CLI reference
 
 ```
-tt [directory] [options]
-tt list
+bolt [directory] [options]
+bolt list
 ```
 
 | Flag | Description |
@@ -84,12 +104,12 @@ tt list
 Examples:
 
 ```bash
-tt web -t react-vite -f tailwind,vitest -y
-tt api --template hono --features biome,drizzle --no-install
-tt edge -t hono-cloudflare -f vitest --port 8787
-tt admin -t react-router -f tailwind,vitest
-tt tsr -t react-tanstack -f tailwind,vitest
-tt api2 -t express -f drizzle,vitest
+bolt web -t react-vite -f tailwind,vitest -y
+bolt api --template hono --features biome,drizzle --no-install
+bolt edge -t hono-cloudflare -f vitest --port 8787
+bolt admin -t react-router -f tailwind,vitest
+bolt tsr -t react-tanstack -f tailwind,vitest
+bolt api2 -t express -f drizzle,vitest
 ```
 
 ## Repository layout
@@ -224,7 +244,7 @@ overrides in `templates/<template>/features/<id>/` (same id wins).
 1. `mkdir templates/my-thing` and add `template.json` with a unique `id`.
 2. Drop in the files, using `_gitignore`, `__TOKEN__`s and `@if` blocks as needed.
 3. Add feature packs under `features/` only if the shared ones do not fit.
-4. `tt list` should show it; scaffold with `tt .playground/my-thing -t my-thing -f <packs>`.
+4. `bolt list` should show it; scaffold with `bolt .playground/my-thing -t my-thing -f <packs>`.
 5. Verify with `bun run e2e --only <id>` (scaffolds, installs, runs Biome, tsc, Vitest, builds and smoke-tests it).
 
 ## Development
@@ -235,5 +255,6 @@ bun test ./test    # unit tests
 bun run typecheck  # tsc --noEmit
 bun run check      # Biome lint + format for src/, test/ and scripts/
 bun run build      # dist/index.js
+bun run build:bin  # standalone executable at dist/bolt(.exe)
 bun run e2e        # full matrix: 7 templates x {defaults, all add-ons} + CLI/tooling checks
 ```

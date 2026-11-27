@@ -17,14 +17,14 @@ export interface CliArgs {
 }
 
 export const HELP = `
-  templatetree — scaffold React, Hono and Express apps
+  bolt — scaffold React, Hono and Express apps
 
   Usage
-    tt [directory] [options]
-    tt list
+    bolt [directory] [options]
+    bolt list
 
   Options
-    -t, --template <id>     Template id (see "tt list")
+    -t, --template <id>     Template id (see "bolt list")
     -f, --features <ids>    Comma separated feature packs, e.g. biome,tailwind
         --port <number>     Dev server port written into the project
     -p, --pm <name>         Package manager: ${PACKAGE_MANAGERS.join(" | ")} (default: bun)
@@ -41,10 +41,10 @@ export const HELP = `
     -v, --version           Show the version
 
   Examples
-    tt my-app
-    tt my-api --template express --features biome,drizzle --no-install
-    tt web -t react-vite -f tailwind,vitest -y
-    tt list
+    bolt my-app
+    bolt my-api --template express --features biome,drizzle --no-install
+    bolt web -t react-vite -f tailwind,vitest -y
+    bolt list
 `.trim();
 
 function normalizePm(value: string): PkgManager | undefined {
@@ -165,10 +165,10 @@ export function parseArgs(argv: string[]): CliArgs {
   }
 
   if (unknown.length > 0) {
-    throw new Error(`Unknown option(s): ${unknown.join(", ")}\nRun "tt --help" for usage.`);
+    throw new Error(`Unknown option(s): ${unknown.join(", ")}\nRun "bolt --help" for usage.`);
   }
 
-  // Subcommand style aliases: `tt list`, `tt new <dir>`.
+  // Subcommand style aliases: `bolt list`, `bolt new <dir>`.
   const [first] = positionals;
   if (first === "list" || first === "ls") {
     args.list = true;

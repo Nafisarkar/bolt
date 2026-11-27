@@ -117,4 +117,4 @@ Vitest uses jsdom and `src/test/setup.ts`. Because pages rely on router context,
 static host, configure a fallback so unknown paths serve `index.html`; the
 `__PM_RUN__ preview` server already does this.
 
-Created with templatetree on __YEAR__.
+Created with bolt on __YEAR__.

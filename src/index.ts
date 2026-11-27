@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-import { basename, relative, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "node:path";
 import {
   cancel,
   confirm,
@@ -24,10 +24,14 @@ import { PACKAGE_MANAGERS, type PkgManager, type Template } from "./types.ts";
 const DEFAULT_TEMPLATE = "react-vite";
 
 function templatesDir(): string {
+  const execDir = dirname(process.execPath);
   const candidates = [
+    process.env.BOLT_TEMPLATES,
     process.env.TEMPLATETREE_TEMPLATES,
     resolve(import.meta.dir, "../templates"),
     resolve(import.meta.dir, "templates"),
+    resolve(execDir, "templates"),
+    resolve(execDir, "../templates"),
   ].filter(Boolean) as string[];
   const found = candidates.find((dir) => existsSync(resolve(dir, "_shared", "features")));
   if (!found) {
@@ -37,12 +41,21 @@ function templatesDir(): string {
 }
 
 function version(): string {
-  try {
-    const pkg = JSON.parse(readFileSync(resolve(import.meta.dir, "../package.json"), "utf8"));
-    return pkg.version ?? "0.0.0";
-  } catch {
-    return "0.0.0";
+  if (process.env.BOLT_VERSION) return process.env.BOLT_VERSION;
+  const candidates = [
+    resolve(import.meta.dir, "../package.json"),
+    resolve(dirname(process.execPath), "../package.json"),
+    resolve(dirname(process.execPath), "package.json"),
+  ];
+  for (const file of candidates) {
+    try {
+      const pkg = JSON.parse(readFileSync(file, "utf8"));
+      if (typeof pkg.version === "string") return pkg.version;
+    } catch {
+      // try the next candidate
+    }
   }
+  return "dev";
 }
 
 function unwrap<T>(value: T | symbol): T {
@@ -54,7 +67,7 @@ function unwrap<T>(value: T | symbol): T {
 }
 
 function printTemplates(templates: Template[]): void {
-  console.log(`\n  templatetree v${version()} — ${templates.length} templates\n`);
+  console.log(`\n  bolt v${version()} — ${templates.length} templates\n`);
   for (const template of templates) {
     console.log(`  ${template.id.padEnd(18)} ${template.label}`);
     console.log(`  ${" ".repeat(18)} ${template.description}`);
@@ -108,7 +121,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (interactive) intro(`templatetree v${version()}`);
+  if (interactive) intro(`bolt v${version()}`);
 
   // --- project name / target directory -------------------------------------
   let dirInput = args.dir;

@@ -117,4 +117,4 @@ would need a router context.
 `__PM_RUN__ build` writes static assets to `dist/`. Configure your host to fall back
 to `index.html` for unknown paths so client-side routes keep working on refresh.
 
-Created with templatetree on __YEAR__.
+Created with bolt on __YEAR__.
