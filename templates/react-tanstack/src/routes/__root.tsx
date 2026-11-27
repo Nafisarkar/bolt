@@ -8,10 +8,10 @@ export default function RootLayout() {
       <header>
         <h1>__PROJECT_TITLE__</h1>
         <nav>
-          <Link to="/" className={linkClass} activeProps={{ className: "nav-link active" }}>
+          <Link to="/" className={linkClass} activeProps={{ className: "active" }}>
             Home
           </Link>
-          <Link to="/about" className={linkClass} activeProps={{ className: "nav-link active" }}>
+          <Link to="/about" className={linkClass} activeProps={{ className: "active" }}>
             About
           </Link>
         </nav>

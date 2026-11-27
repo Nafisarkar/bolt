@@ -1,8 +1,51 @@
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Feature, FeatureJson, PkgConfig, Stack, Template, TemplateJson } from "./types.ts";
 
 const VARIANTS_FALLBACK = "node";
+const STACKS: readonly Stack[] = ["react", "hono", "express", "cloudflare"];
+
+type ConfigKind = "template" | "feature";
+
+function invalidConfig(kind: ConfigKind, field: string, path: string): Error {
+  return new Error(`Invalid ${kind} config (missing/invalid "${field}"): ${path}`);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/** Fails with the offending file when a required/typed field is unusable. */
+function assertField(
+  kind: ConfigKind,
+  meta: Record<string, unknown>,
+  field: string,
+  valid: (value: unknown) => boolean,
+  path: string,
+): void {
+  if (!valid(meta[field])) throw invalidConfig(kind, field, path);
+}
+
+function validateTemplateJson(meta: Record<string, unknown>, path: string): void {
+  assertField("template", meta, "id", isNonEmptyString, path);
+  assertField("template", meta, "label", isNonEmptyString, path);
+  assertField("template", meta, "stack", (value) => STACKS.includes(value as Stack), path);
+  for (const field of ["excludeFeatures", "defaultFeatures", "tags"] as const) {
+    if (meta[field] !== undefined) assertField("template", meta, field, isStringArray, path);
+  }
+}
+
+function validateFeatureJson(meta: Record<string, unknown>, path: string): void {
+  assertField("feature", meta, "id", isNonEmptyString, path);
+  assertField("feature", meta, "label", isNonEmptyString, path);
+  for (const field of ["requires", "excludeFeatures", "appliesTo", "onlyFor"] as const) {
+    if (meta[field] !== undefined) assertField("feature", meta, field, isStringArray, path);
+  }
+}
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -43,7 +86,9 @@ async function readJson<T>(path: string): Promise<T> {
  * `variants/<name>` folder that exists, in the same precedence.
  */
 async function loadFeature(dir: string, stack: Stack, templateId: string): Promise<Feature> {
-  const meta = await readJson<FeatureJson>(join(dir, "feature.json"));
+  const metaPath = resolve(join(dir, "feature.json"));
+  const meta = await readJson<FeatureJson>(metaPath);
+  validateFeatureJson(meta as unknown as Record<string, unknown>, metaPath);
   const configOrder = [VARIANTS_FALLBACK, stack, templateId].filter(
     (name, index, all) => all.indexOf(name) === index,
   );
@@ -101,9 +146,10 @@ export async function loadTemplates(templatesDir: string): Promise<Template[]> {
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
     const dir = join(templatesDir, entry.name);
-    const metaPath = join(dir, "template.json");
+    const metaPath = resolve(join(dir, "template.json"));
     if (!(await exists(metaPath))) continue;
     const meta = await readJson<TemplateJson>(metaPath);
+    validateTemplateJson(meta as unknown as Record<string, unknown>, metaPath);
     const stack = meta.stack;
     const templateId = meta.id || entry.name;
     const features = new Map<string, Feature>();

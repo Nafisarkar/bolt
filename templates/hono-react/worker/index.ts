@@ -4,6 +4,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 // @if zod-validation
 import { zValidator } from "@hono/zod-validator";
 // @endif
+import type { ErrorHandler } from "hono";
 import { Hono } from "hono";
 // @if cors
 import { cors } from "hono/cors";
@@ -59,10 +60,18 @@ api.get("/hello/:name", (c) => c.json({ message: `Hello, ${c.req.param("name")}!
 // @if zod-validation
 const validateSchema = z.object({ message: z.string().min(1) });
 
-api.post("/validate", zValidator("json", validateSchema), (c) => {
-  const { message } = c.req.valid("json");
-  return c.json({ valid: true, message });
-});
+api.post(
+  "/validate",
+  zValidator("json", validateSchema, (result, c) => {
+    if (!result.success) {
+      return c.json({ error: "Invalid body", issues: result.error.issues }, 400);
+    }
+  }),
+  (c) => {
+    const { message } = c.req.valid("json");
+    return c.json({ valid: true, message });
+  },
+);
 // @endif
 
 // @if openapi
@@ -103,13 +112,24 @@ app.route("/api", api);
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
-app.onError((error, c) => {
-  if (error instanceof SyntaxError || (error instanceof HTTPException && error.status === 400)) {
+export const onError: ErrorHandler<{ Bindings: Env }> = (error, c) => {
+  if (error instanceof HTTPException) {
+    // @hono/zod-validator reports an unparsable body as a 400 HTTPException;
+    // the response is plain text by default, so answer with JSON instead.
+    if (error.status === 400 && /malformed json/i.test(error.message)) {
+      return c.json({ error: "Invalid JSON body" }, 400);
+    }
+    return error.getResponse();
+  }
+
+  if (error instanceof SyntaxError) {
     return c.json({ error: "Invalid JSON body" }, 400);
   }
 
   console.error(error);
   return c.json({ error: "Internal server error" }, 500);
-});
+};
+
+app.onError(onError);
 
 export default app;

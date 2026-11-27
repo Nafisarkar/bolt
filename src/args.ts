@@ -22,6 +22,8 @@ export const HELP = `
   Usage
     bolt [directory] [options]
     bolt list
+    bolt help
+    bolt version
 
   Options
     -t, --template <id>     Template id (see "bolt list")
@@ -66,9 +68,11 @@ export function parseArgs(argv: string[]): CliArgs {
   const positionals: string[] = [];
   const unknown: string[] = [];
 
-  const takeValue = (index: number, inline: string | undefined): string | undefined => {
-    if (inline !== undefined) return inline;
-    return argv[index + 1];
+  // `--flag=value` or `--flag value`; an empty value is never a valid input.
+  const takeValue = (index: number, inline: string | undefined, flag: string): string => {
+    const value = inline !== undefined ? inline : argv[index + 1];
+    if (value === undefined || value === "") throw new Error(`${flag} requires a value`);
+    return value;
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -102,27 +106,26 @@ export function parseArgs(argv: string[]): CliArgs {
         break;
       case "-t":
       case "--template": {
-        const value = takeValue(i, inline);
-        if (value === undefined) throw new Error(`${flag} requires a value`);
+        const value = takeValue(i, inline, flag);
         args.template = value;
         if (inline === undefined) i += 1;
         break;
       }
       case "-f":
       case "--features": {
-        const value = takeValue(i, inline);
-        if (value === undefined) throw new Error(`${flag} requires a value`);
-        args.features = value
+        const value = takeValue(i, inline, flag);
+        if (inline === undefined) i += 1;
+        const ids = value
           .split(",")
           .map((id) => id.trim())
           .filter((id) => Boolean(id) && id !== "none");
-        if (inline === undefined) i += 1;
+        // Repeated -f/--features accumulate in order; duplicates keep the first spot.
+        args.features = [...new Set([...(args.features ?? []), ...ids])];
         break;
       }
       case "-p":
       case "--pm": {
-        const value = takeValue(i, inline);
-        if (value === undefined) throw new Error(`${flag} requires a value`);
+        const value = takeValue(i, inline, flag);
         const pm = normalizePm(value);
         if (!pm) throw new Error(`Unknown package manager "${value}"`);
         args.pm = pm;
@@ -130,8 +133,7 @@ export function parseArgs(argv: string[]): CliArgs {
         break;
       }
       case "--port": {
-        const value = takeValue(i, inline);
-        if (value === undefined) throw new Error(`${flag} requires a value`);
+        const value = takeValue(i, inline, flag);
         const port = Number(value);
         if (!Number.isInteger(port) || port < 1 || port > 65535) {
           throw new Error(`Invalid port "${value}"`);
@@ -168,9 +170,17 @@ export function parseArgs(argv: string[]): CliArgs {
     throw new Error(`Unknown option(s): ${unknown.join(", ")}\nRun "bolt --help" for usage.`);
   }
 
-  // Subcommand style aliases: `bolt list`, `bolt new <dir>`.
+  // Subcommand style aliases: `bolt help`, `bolt version`, `bolt list`, `bolt new <dir>`.
+  // help/version take precedence over the positional-directory logic so that
+  // `bolt help` prints help instead of scaffolding a project called "help".
   const [first] = positionals;
-  if (first === "list" || first === "ls") {
+  if (first === "help") {
+    args.help = true;
+    positionals.length = 0;
+  } else if (first === "version") {
+    args.version = true;
+    positionals.length = 0;
+  } else if (first === "list" || first === "ls") {
     args.list = true;
     positionals.shift();
   } else if (first === "new" || first === "init" || first === "create") {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import {
   cancel,
   confirm,
@@ -15,27 +15,54 @@ import {
   text,
 } from "@clack/prompts";
 import { HELP, parseArgs } from "./args.ts";
-import { isValidPackageName, npmRunPrefix, toPackageName, toTitle } from "./naming.ts";
-import { initGit, installDeps, openInEditor } from "./post.ts";
+import { isValidDirectoryName, npmRunPrefix, toPackageName, toTitle } from "./naming.ts";
+import { initGit, insideGitRepo, installDeps, openInEditor } from "./post.ts";
 import { loadTemplates, resolveFeatures } from "./registry.ts";
 import { scaffold } from "./scaffold.ts";
 import { PACKAGE_MANAGERS, type PkgManager, type Template } from "./types.ts";
 
 const DEFAULT_TEMPLATE = "react-vite";
+const TEMPLATES_ENV = ["BOLT_TEMPLATES", "TEMPLATETREE_TEMPLATES"] as const;
+
+/** Bun's compile-time snapshot paths (`…/~BUN/…`) are useless to users. */
+function isSnapshotPath(dir: string): boolean {
+  return dir.includes("~BUN");
+}
+
+function isTemplatesDir(dir: string): boolean {
+  return existsSync(join(dir, "_shared", "features"));
+}
 
 function templatesDir(): string {
+  // An explicit override is honoured unconditionally: silently falling back to
+  // the bundled tree hides typos in BOLT_TEMPLATES/TEMPLATETREE_TEMPLATES.
+  for (const name of TEMPLATES_ENV) {
+    const value = process.env[name];
+    if (value === undefined) continue;
+    const dir = resolve(value);
+    if (!isTemplatesDir(dir)) {
+      throw new Error(
+        `Invalid ${name}="${value}": ${dir} is not a templates directory ` +
+          `(expected ${join(dir, "_shared", "features")}).`,
+      );
+    }
+    return dir;
+  }
+
   const execDir = dirname(process.execPath);
   const candidates = [
-    process.env.BOLT_TEMPLATES,
-    process.env.TEMPLATETREE_TEMPLATES,
     resolve(import.meta.dir, "../templates"),
     resolve(import.meta.dir, "templates"),
     resolve(execDir, "templates"),
     resolve(execDir, "../templates"),
-  ].filter(Boolean) as string[];
-  const found = candidates.find((dir) => existsSync(resolve(dir, "_shared", "features")));
+  ].filter((dir) => !isSnapshotPath(dir));
+  const found = candidates.find(isTemplatesDir);
   if (!found) {
-    throw new Error(`Templates directory not found. Looked in:\n  ${candidates.join("\n  ")}`);
+    throw new Error(
+      `Templates directory not found. Looked in:\n  ${candidates.join("\n  ")}\n` +
+        "Set BOLT_TEMPLATES (or TEMPLATETREE_TEMPLATES) to the templates directory " +
+        "that contains _shared/features.",
+    );
   }
   return found;
 }
@@ -58,12 +85,74 @@ function version(): string {
   return "dev";
 }
 
+/** TTY detection: piped/CI output must never receive ANSI frames or cursor moves. */
+const isInteractiveOutput = Boolean(process.stdout.isTTY);
+
+let activeProgress: ReturnType<typeof spinner> | undefined;
+
+function startProgress(message: string): void {
+  if (!isInteractiveOutput) {
+    console.log(message);
+    return;
+  }
+  activeProgress = spinner();
+  activeProgress.start(message);
+}
+
+function stopProgress(message: string): void {
+  const progress = activeProgress;
+  activeProgress = undefined;
+  if (!progress) {
+    console.log(message);
+    return;
+  }
+  progress.stop(message);
+}
+
+/**
+ * Drops an in-flight spinner without a message. clack's exit hook would
+ * otherwise frame the real error with a red "Canceled" line.
+ */
+function clearProgress(): void {
+  const progress = activeProgress;
+  activeProgress = undefined;
+  progress?.clear();
+}
+
 function unwrap<T>(value: T | symbol): T {
   if (isCancel(value)) {
-    cancel("Scaffolding cancelled.");
-    process.exit(0);
+    clearProgress();
+    if (isInteractiveOutput) cancel("Scaffolding cancelled.");
+    else console.error("Scaffolding cancelled.");
+    // Ctrl+C convention.
+    process.exit(130);
   }
   return value as T;
+}
+
+function step(message: string): void {
+  if (isInteractiveOutput) log.step(message);
+  else console.log(message);
+}
+
+function warn(message: string): void {
+  if (isInteractiveOutput) log.warn(message);
+  else console.log(message);
+}
+
+function reportError(message: string): void {
+  if (isInteractiveOutput) log.error(message);
+  else console.error(message);
+}
+
+/** Paths that need no shell quoting. */
+const SIMPLE_PATH = /^[A-Za-z0-9._/\\-]+$/;
+
+/** Shell-safe argument for the documented `cd` step. */
+function shellArg(value: string): string {
+  if (SIMPLE_PATH.test(value)) return value;
+  if (process.platform === "win32") return `"${value.replace(/"/g, '\\"')}"`;
+  return `'${value.replace(/'/g, "'\\''")}'`;
 }
 
 function printTemplates(templates: Template[]): void {
@@ -88,7 +177,7 @@ function nextSteps(
 ): string {
   const lines: string[] = [];
   const rel = relative(process.cwd(), targetDir);
-  if (rel) lines.push(`cd ${rel.startsWith("..") ? targetDir : rel}`);
+  if (rel) lines.push(`cd ${shellArg(rel.startsWith("..") ? targetDir : rel)}`);
   if (!installed) lines.push(pm === "yarn" ? "yarn install" : `${pm} install`);
   const script = template.run ?? "dev";
   lines.push(`${npmRunPrefix(pm)} ${script}`);
@@ -107,7 +196,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const interactive = !args.yes && Boolean(process.stdin.isTTY);
+  const interactive = !args.yes && Boolean(process.stdin.isTTY) && isInteractiveOutput;
   if (process.argv.length <= 2 && !interactive) {
     console.log(HELP);
     return;
@@ -130,10 +219,8 @@ async function main(): Promise<void> {
         await text({
           message: "Project name",
           placeholder: "my-app",
-          validate: (value) => {
-            const name = toPackageName(value ?? "");
-            return isValidPackageName(name) ? undefined : "Enter a valid project name";
-          },
+          validate: (value) =>
+            isValidDirectoryName(value ?? "") ? undefined : "Enter a valid project name",
         }),
       ) as string;
     } else {
@@ -142,10 +229,11 @@ async function main(): Promise<void> {
   }
 
   const targetDir = resolve(process.cwd(), dirInput);
-  const packageName = toPackageName(basename(targetDir));
-  if (!isValidPackageName(packageName)) {
-    throw new Error(`"${basename(targetDir)}" is not a valid package name`);
+  const dirName = basename(targetDir);
+  if (!isValidDirectoryName(dirName)) {
+    throw new Error(`"${dirName}" is not a valid package name`);
   }
+  const packageName = toPackageName(dirName);
   const title = toTitle(packageName);
 
   // --- template ------------------------------------------------------------
@@ -271,8 +359,7 @@ async function main(): Promise<void> {
   open ??= false;
 
   // --- scaffold ------------------------------------------------------------
-  const progress = spinner();
-  progress.start(`Scaffolding ${template.label}`);
+  startProgress(`Scaffolding ${template.label}`);
   const result = await scaffold({
     template,
     targetDir,
@@ -284,24 +371,22 @@ async function main(): Promise<void> {
     features: featureIds,
     force: args.force,
   });
-  progress.stop(`Created ${result.files.length} files in ${targetDir}`);
+  stopProgress(`Created ${result.files.length} files in ${targetDir}`);
 
   let installed = false;
   if (install) {
-    log.step(`Installing dependencies with ${pm}`);
+    step(`Installing dependencies with ${pm}`);
     installed = installDeps(targetDir, pm);
-    if (!installed) log.warn(`Dependency installation failed — run "${pm} install" yourself.`);
+    if (!installed) warn(`Dependency installation failed — run "${pm} install" yourself.`);
   }
 
   if (git) {
-    const gitSpinner = spinner();
-    gitSpinner.start("Initialising git repository");
+    const existingRepo = insideGitRepo(targetDir);
+    startProgress("Initialising git repository");
     const ok = initGit(targetDir);
-    gitSpinner.stop(
-      ok
-        ? "Git repository initialised"
-        : "Skipped git commit (configure git, then commit manually)",
-    );
+    if (ok) stopProgress("Git repository initialised");
+    else if (!existingRepo)
+      stopProgress("Skipped git commit (configure git, then commit manually)");
   }
 
   if (interactive) {
@@ -319,15 +404,17 @@ async function main(): Promise<void> {
   }
 
   if (open) {
-    const editor = spinner();
-    editor.start("Opening editor");
-    editor.stop(
+    startProgress("Opening editor");
+    stopProgress(
       openInEditor(targetDir) ? "Editor opened" : "Could not detect an editor, open it manually",
     );
   }
 }
 
 main().catch((error: unknown) => {
-  log.error(error instanceof Error ? error.message : String(error));
+  // Stop first: clack's spinner exit hook would add a red "Canceled" line after
+  // the real error message.
+  clearProgress();
+  reportError(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });

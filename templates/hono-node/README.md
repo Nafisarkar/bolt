@@ -41,8 +41,9 @@ save.
 | GET | `/api/notes` | All rows from the notes table |
 <!-- @endif -->
 
-Unknown routes return a JSON `404`, and unhandled errors return a JSON `500` after
-being logged.
+Unknown routes return a JSON `404`. Malformed JSON bodies return a JSON `400`, and
+any other `HTTPException` keeps its own status, body and headers (`401`, `403`,
+`422`, ...). Unexpected errors are logged and answered with a JSON `500`.
 
 ## Project structure
 
@@ -152,21 +153,26 @@ it with `node dist/index.js` (or `bun dist/index.js`) with `PORT` set as needed.
 <!-- @if cors -->
 ### CORS
 
-Cross-origin middleware is enabled for the API. Workers use permissive same-origin
-defaults; `CORS_ORIGIN` is supported only by Node servers.
+Cross-origin middleware is enabled for `/api/*`. `CORS_ORIGIN` (Node servers only)
+accepts a comma-separated allow-list; entries are trimmed and trailing slashes are
+ignored, so `CORS_ORIGIN=http://localhost:5173/, https://app.example` works as
+expected. With no `CORS_ORIGIN` every origin is allowed (`*`). The middleware runs
+before the body-size limit, so `413` responses keep their CORS headers.
 <!-- @endif -->
 
 <!-- @if rate-limit -->
 ### Rate limiting
 
 API requests are limited to 60 per minute per client using an in-memory store.
+Throttled requests get `429` with a JSON body `{ "error": "Too many requests" }`
+plus the standard `ratelimit`, `ratelimit-policy` and `retry-after` headers.
 <!-- @endif -->
 
 <!-- @if zod-validation -->
 ### Request validation
 
-`POST /api/validate` validates its JSON body with Zod and returns `400` with the
-issues when the payload is invalid.
+`POST /api/validate` validates its JSON body with Zod and returns `400` with
+`{ "error": "Invalid body", "issues": [...] }` when the payload is invalid.
 <!-- @endif -->
 
 <!-- @if openapi -->

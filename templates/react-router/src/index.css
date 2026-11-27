@@ -52,7 +52,9 @@ nav {
   color: #6b7280;
 }
 
-button {
+/* Plain demo buttons only: shadcn components carry data-slot="button" and must
+   keep their utility classes (unlayered rules outrank @layer utilities). */
+.app button:not([data-slot="button"]) {
   margin: 0.5rem 0;
   padding: 0.5rem 1rem;
   font: inherit;

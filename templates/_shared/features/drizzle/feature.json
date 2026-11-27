@@ -16,6 +16,11 @@
   },
   "variants": {
     "node": {
+      "scripts": {
+        "db:migrate": "drizzle-kit migrate"
+      }
+    },
+    "hono": {
       "deps": {
         "better-sqlite3": "^13.2.0"
       },
@@ -26,12 +31,13 @@
         "db:migrate": "drizzle-kit migrate"
       }
     },
-    "hono": {
-      "scripts": {
-        "db:migrate": "drizzle-kit migrate"
-      }
-    },
     "express": {
+      "deps": {
+        "better-sqlite3": "^13.2.0"
+      },
+      "devDeps": {
+        "@types/better-sqlite3": "^9.6.0"
+      },
       "scripts": {
         "db:migrate": "drizzle-kit migrate"
       }

@@ -13,6 +13,9 @@
     }
   ],
   // @endif
+  "dev": {
+    "port": __PORT__
+  },
   "observability": {
     "enabled": true
   }

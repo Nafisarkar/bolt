@@ -189,11 +189,12 @@ async function listFiles(dir: string, skip: Set<string>): Promise<string[]> {
   return out;
 }
 
+const SKIP_TREE = new Set(["node_modules", "dist", ".wrangler", "data", ".dry", "bun.lock"]);
+
 /** No unrendered `@if` directives or `__TOKEN__` placeholders anywhere. */
 async function assertRendered(dir: string): Promise<void> {
-  const skip = new Set(["node_modules", "dist", ".wrangler", "data", ".dry", "bun.lock"]);
   const offenders: string[] = [];
-  for (const file of await listFiles(dir, skip)) {
+  for (const file of await listFiles(dir, SKIP_TREE)) {
     const full = join(dir, file);
     if (file.endsWith(".db") || file.endsWith(".sqlite")) continue;
     const text = await readFile(full, "utf8").catch(() => "");
@@ -255,7 +256,6 @@ async function verifyProject(
     ["motion", "motion", "deps"],
     ["better-auth", "better-auth", "deps"],
     ["openapi", "@hono/zod-openapi", "deps"],
-    ["zod-validation", "zod", "deps"],
   ];
   for (const [feature, dependency, kind] of featureChecks) {
     const bucket = kind === "deps" ? deps : devDeps;
@@ -266,7 +266,43 @@ async function verifyProject(
     );
   }
 
+  // `openapi` needs zod as well, so it is expected for either add-on.
+  const zodExpected = features.includes("zod-validation") || features.includes("openapi");
+  expectTrue(deps.has("zod") === zodExpected, `zod ${zodExpected ? "missing" : "present"}`);
+
   await assertRendered(dir);
+
+  // A file whose whole body was conditional must not be written as 0 bytes.
+  for (const file of await listFiles(dir, SKIP_TREE)) {
+    if (!/\.test\.tsx?$/.test(file)) continue;
+    expectTrue(
+      (await stat(join(dir, file))).size > 0,
+      `0-byte test file (vitest ${features.includes("vitest") ? "selected" : "not selected"}): ${file}`,
+    );
+  }
+
+  // `.env.example` is generated exactly where the template ships `_env.example`,
+  // and an empty render must not be written.
+  const envPath = join(dir, ".env.example");
+  const hasEnv = await exists(envPath);
+  const hasEnvSource = await exists(join(template.dir, "_env.example"));
+  if (hasEnv) {
+    expectTrue((await readFile(envPath, "utf8")).trim().length > 0, "empty .env.example generated");
+  }
+  expectTrue(
+    hasEnv === hasEnvSource,
+    `.env.example ${hasEnv ? "unexpectedly present" : "missing"}`,
+  );
+
+  if (template.id === "hono-cloudflare") {
+    // The scaffolded port comes from wrangler.jsonc, not a CLI flag.
+    const wrangler = await readFile(join(dir, "wrangler.jsonc"), "utf8");
+    const devBlock = /"dev"\s*:\s*\{([^}]*)\}/.exec(wrangler)?.[1] ?? "";
+    expectTrue(
+      new RegExp(`"port"\\s*:\\s*${options.port}\\b`).test(devBlock),
+      `wrangler.jsonc dev.port missing the scaffolded port ${options.port}`,
+    );
+  }
 
   const readmeProblems = validateMarkdown(await readFile(join(dir, "README.md"), "utf8"));
   if (readmeProblems.length > 0) {
@@ -315,7 +351,8 @@ async function verifyProject(
   if (template.id === "hono-cloudflare") {
     if (features.includes("drizzle")) await prepareDatabase(dir);
     const server = await startServer(
-      ["bunx", "wrangler", "dev", "--port", String(port), "--ip", "127.0.0.1"],
+      // The port comes from wrangler.jsonc ("dev.port"), not a CLI flag.
+      ["bunx", "wrangler", "dev", "--ip", "127.0.0.1"],
       dir,
       {},
     );
@@ -327,7 +364,7 @@ async function verifyProject(
         const notes = await waitForHttp(`http://${host}:${port}/api/notes`);
         expectTrue(Array.isArray(JSON.parse(await notes.text())), "/api/notes not an array");
       }
-      await checkApiExtras(`http://${host}:${port}`, features);
+      await checkApiExtras(`http://${host}:${port}`, features, template);
     } finally {
       server.stop();
     }
@@ -348,7 +385,7 @@ async function verifyProject(
           const notes = await waitForHttp(`http://${host}:${port}/api/notes`);
           expectTrue(Array.isArray(JSON.parse(await notes.text())), "/api/notes not an array");
         }
-        await checkApiExtras(`http://${host}:${port}`, features);
+        await checkApiExtras(`http://${host}:${port}`, features, template);
       }
     } finally {
       server.stop();
@@ -368,7 +405,7 @@ async function verifyProject(
       const notes = await waitForHttp(`http://${host}:${port}/api/notes`);
       expectTrue(Array.isArray(JSON.parse(await notes.text())), "/api/notes not an array");
     }
-    await checkApiExtras(`http://${host}:${port}`, features);
+    await checkApiExtras(`http://${host}:${port}`, features, template);
   } finally {
     server.stop();
   }
@@ -384,7 +421,7 @@ async function prepareDatabase(dir: string): Promise<void> {
 }
 
 /** Checks the API add-ons that have runtime behaviour. */
-async function checkApiExtras(base: string, features: string[]): Promise<void> {
+async function checkApiExtras(base: string, features: string[], template: Template): Promise<void> {
   if (features.includes("zod-validation")) {
     const valid = await fetch(`${base}/api/validate`, {
       method: "POST",
@@ -432,6 +469,56 @@ async function checkApiExtras(base: string, features: string[]): Promise<void> {
       response.headers.has("access-control-allow-origin"),
       "missing access-control-allow-origin header",
     );
+
+    // Browsers preflight auth requests; the CORS layer must answer them.
+    if (template.id === "express" && features.includes("better-auth")) {
+      const preflight = await fetch(`${base}/api/auth/sign-in/email`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://example.com",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type",
+        },
+      });
+      expectTrue(
+        preflight.status >= 200 && preflight.status < 300,
+        `auth CORS preflight returned ${preflight.status}`,
+      );
+      expectTrue(
+        preflight.headers.has("access-control-allow-origin"),
+        "auth preflight missing access-control-allow-origin header",
+      );
+    }
+  }
+
+  if (features.includes("rate-limit")) {
+    // 60 requests/minute are allowed; after the budget above, request 61 is a 429.
+    let last: Response | undefined;
+    for (let i = 0; i < 61; i++) last = await fetch(`${base}/api/hello/rate-limit`);
+    expectTrue(last !== undefined && last.status === 429, `request 61 returned ${last?.status}`);
+    const contentType = last?.headers.get("content-type") ?? "";
+    expectTrue(contentType.includes("application/json"), `429 content-type is ${contentType}`);
+    const body = (await last?.json()) as { error?: string } | undefined;
+    expectTrue(body?.error === "Too many requests", `429 body is ${JSON.stringify(body)}`);
+
+    if (features.includes("better-auth")) {
+      // Auth lives under the same /api limiter, so it must throttle too.
+      let auth: Response | undefined;
+      for (let i = 0; i < 80; i++) {
+        auth = await fetch(`${base}/api/auth/sign-in/email`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email: "a@example.com", password: "password123" }),
+        });
+        if (auth.status === 429) break;
+      }
+      expectTrue(
+        auth !== undefined && auth.status === 429,
+        `auth requests returned ${auth?.status}`,
+      );
+      const authType = auth?.headers.get("content-type") ?? "";
+      expectTrue(authType.includes("application/json"), `auth 429 content-type is ${authType}`);
+    }
   }
 }
 
@@ -714,6 +801,136 @@ async function negativeChecks(workDir: string): Promise<void> {
   });
 }
 
+/**
+ * A single add-on that is not in the matrix: `openapi` without `zod-validation`
+ * (openapi brings zod itself). Everything static is checked before installing,
+ * so a scaffold that needs no dependencies is still proven to be complete.
+ */
+async function openapiOnlyCase(templates: Template[], workDir: string): Promise<void> {
+  const template = templates.find((entry) => entry.id === "hono");
+  if (!template) return;
+  const dir = join(workDir, "hono-openapi-only");
+  const port = await freePort();
+
+  await check("templates", "hono · openapi only", async () => {
+    try {
+      await run(
+        [
+          "bun",
+          CLI,
+          dir,
+          "-t",
+          "hono",
+          "-f",
+          "openapi",
+          "--no-install",
+          "--no-git",
+          "--port",
+          String(port),
+        ],
+        workDir,
+      );
+      await verifyProject(template, dir, ["openapi"], { install: false, smoke: false, port });
+      expectTrue(
+        !(await exists(join(dir, "node_modules"))),
+        "node_modules created by --no-install",
+      );
+
+      // Biome is standalone: checking needs no project dependencies. The project
+      // has no biome.json (that is the `biome` add-on), so the feature config is
+      // used explicitly.
+      const biome = join(ROOT, "node_modules", ".bin", IS_WINDOWS ? "biome.exe" : "biome");
+      const configDir = join(workDir, "biome-config");
+      await mkdir(configDir, { recursive: true });
+      const config = join(configDir, "biome.json");
+      await writeFile(
+        config,
+        await readFile(
+          join(ROOT, "templates", "_shared", "features", "biome", "biome.json.template"),
+          "utf8",
+        ),
+      );
+      await run([biome, "check", "--config-path", config, "."], dir, { timeout: 120_000 });
+
+      // tsc needs the packages, so they are installed only for the typecheck.
+      await run(["bun", "install"], dir, { timeout: 240_000 });
+      await run(["bunx", "tsc", "--noEmit"], dir, { timeout: 180_000 });
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message.split("\n")[0] : String(error),
+        keep: dir,
+      };
+    }
+  });
+}
+
+/** check-readme must catch a table without `| --- |` and survive CRLF READMEs. */
+async function readmeTooling(workDir: string): Promise<void> {
+  // The script takes a directory of generated projects, so each fixture is a
+  // root with a single project folder inside it.
+  const missingRoot = join(workDir, "readme-missing");
+  const crlfRoot = join(workDir, "readme-crlf");
+  const missing = join(missingRoot, "app");
+  const crlf = join(crlfRoot, "app");
+  await mkdir(missing, { recursive: true });
+  await mkdir(crlf, { recursive: true });
+  await writeFile(
+    join(missing, "README.md"),
+    [
+      "# Missing Table",
+      "",
+      "A generated project.",
+      "",
+      "## Scripts",
+      "",
+      "| Command | Description |",
+      "| `bun run dev` | Start the dev server |",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(
+    join(crlf, "README.md"),
+    [
+      "# CRLF Project",
+      "",
+      "A generated project.",
+      "",
+      "## Scripts",
+      "",
+      "| Command | Description |",
+      "| --- | --- |",
+      "| `bun run dev` | Start the dev server |",
+      "",
+    ].join("\r\n"),
+  );
+
+  await check("tooling", "check-readme rejects a table without a delimiter row", async () => {
+    const { code, output } = await run(
+      ["bun", join(ROOT, "scripts", "check-readme.ts"), missingRoot],
+      ROOT,
+      { allowFailure: true },
+    );
+    expectTrue(code === 1, `expected exit 1, got ${code}`);
+    expectTrue(
+      /delimiter row/.test(output),
+      `no delimiter problem reported: ${output.slice(-200)}`,
+    );
+    return { ok: true };
+  });
+
+  await check("tooling", "check-readme accepts a CRLF README", async () => {
+    const { code, output } = await run(
+      ["bun", join(ROOT, "scripts", "check-readme.ts"), crlfRoot],
+      ROOT,
+      { allowFailure: true },
+    );
+    expectTrue(code === 0, `expected exit 0, got ${code}: ${output.slice(-300)}`);
+    return { ok: true };
+  });
+}
+
 async function main(): Promise<void> {
   console.log(`bolt e2e${QUICK ? " (quick)" : ""}`);
   await run(["bun", "run", "build"], ROOT);
@@ -726,6 +943,7 @@ async function main(): Promise<void> {
 
   console.log(`\ntemplates (${templates.length}), work dir ${workDir}`);
   await templateMatrix(templates, workDir);
+  await openapiOnlyCase(templates, workDir);
 
   console.log("\ncli");
   await cliCases(workDir);
@@ -735,6 +953,7 @@ async function main(): Promise<void> {
 
   console.log("\ntooling");
   await negativeChecks(workDir);
+  await readmeTooling(workDir);
 
   const kept = results.filter((entry) => entry.result.keep).map((entry) => entry.result.keep!);
   if (kept.length === 0) {

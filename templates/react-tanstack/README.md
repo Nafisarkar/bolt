@@ -107,9 +107,11 @@ Tailwind-styled note next to the plain CSS layout styles.
 <!-- @if vitest -->
 ## Testing
 
-Vitest uses jsdom and `src/test/setup.ts`. `src/routes/index.test.tsx` renders the
-Home component directly and asserts its heading; components that use router hooks
-would need a router context.
+Vitest uses jsdom and `src/test/setup.ts`. Run the suite with `__PM_RUN__ test` —
+Vitest with the jsdom setup. Plain `bun test` starts Bun's built-in runner
+instead, which skips that setup, so assertions that touch `document` fail.
+`src/routes/index.test.tsx` renders the Home component directly and asserts its
+heading; components that use router hooks would need a router context.
 <!-- @endif -->
 
 ## Production build

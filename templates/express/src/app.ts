@@ -22,22 +22,39 @@ import { notes } from "./db/schema.ts";
 
 export const app = express();
 
+// @if cors
+// CORS_ORIGIN accepts a comma-separated list; trailing slashes are stripped so
+// `http://localhost:5173/` still matches the browser's Origin header. With no
+// entries configured every origin is reflected, never a comma-joined list.
+const corsOrigins = (process.env.CORS_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter((origin) => origin.length > 0);
+
+app.use(cors({ origin: corsOrigins.length > 0 ? corsOrigins : true }));
+
+// @endif
+// @if rate-limit
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 60_000,
+    limit: 60,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      res.status(429).json({ error: "Too many requests" });
+    },
+  }),
+);
+
+// @endif
 // @if better-auth
 // Must be mounted before express.json(), which would consume the raw body.
 app.all("/api/auth/*splat", toNodeHandler(auth));
 // @endif
 
 app.use(express.json());
-
-// @if cors
-app.use(cors({ origin: process.env.CORS_ORIGIN ?? true }));
-// @endif
-// @if rate-limit
-app.use(
-  "/api",
-  rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }),
-);
-// @endif
 
 app.get("/", (_req, res) => {
   res.json({
@@ -84,6 +101,11 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
       ? ((error as { status?: unknown; statusCode?: unknown }).status ??
         (error as { statusCode?: unknown }).statusCode)
       : undefined;
+
+  if (status === 413) {
+    res.status(413).json({ error: "Request body too large" });
+    return;
+  }
 
   if (typeof status === "number" && status >= 400 && status < 500) {
     res.status(status).json({ error: "Invalid request" });

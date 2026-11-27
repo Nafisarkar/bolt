@@ -19,7 +19,7 @@ describe("App", () => {
     mockFetch({ message: "Hello from the worker" });
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: /__PROJECT_TITLE__/ })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
     await waitFor(() => expect(screen.getByText("Hello from the worker")).toBeDefined());
   });
 

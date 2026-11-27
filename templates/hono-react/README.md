@@ -18,8 +18,8 @@ __PM__ install
 __PM_RUN__ dev
 ```
 
-Open <http://localhost:__PORT__> (5173 by default). `/api/*` is handled by the
-Worker; everything else is the React app.
+Open <http://localhost:__PORT__>. `/api` and `/api/*` are handled by the Worker;
+everything else is the React app.
 
 ## How routing works
 
@@ -27,7 +27,8 @@ Worker; everything else is the React app.
 
 - `assets.not_found_handling: "single-page-application"` — unknown paths fall back
   to the SPA's `index.html`.
-- `assets.run_worker_first: ["/api/*"]` — only API requests reach Hono.
+- `assets.run_worker_first: ["/api", "/api/*"]` — only API requests reach Hono,
+  including `/api` itself (which answers with the API's JSON `404`).
 
 The Worker therefore never serves HTML, and the client owns all UI routing.
 
@@ -73,7 +74,9 @@ The Worker therefore never serves HTML, and the client owns all UI routing.
 ## API
 
 `worker/index.ts` declares `Env` (`APP_ENV` variable, plus the `DB` binding when
-Drizzle is enabled) and returns JSON for missing routes and unhandled errors.
+Drizzle is enabled) and returns JSON for missing routes, unhandled errors and
+malformed JSON bodies: `404` `{"error":"Not found"}`, `500`
+`{"error":"Internal server error"}`, and `400` `{"error":"Invalid JSON body"}`.
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -93,7 +96,7 @@ Drizzle is enabled) and returns JSON for missing routes and unhandled errors.
 
 Add API routes under the `api` Hono instance in `worker/index.ts`; they are mounted
 at `/api` automatically. Because of `run_worker_first`, new `/api/*` routes need no
-extra configuration.
+extra configuration, and `/api` alone is handled by the Worker as well.
 
 ## Scripts
 
@@ -177,8 +180,9 @@ __PM_RUN__ deploy
 
 This builds the client and Worker, then deploys with Wrangler. Keep the `Env`
 interface in `worker/index.ts` in sync with bindings added to `wrangler.jsonc`, and
-run `__PM_RUN__ cf-typegen` after changing bindings. Secrets are set with
-`wrangler secret put NAME`.
+run `__PM_RUN__ cf-typegen` after changing bindings: it writes the git-ignored
+`worker-configuration.d.ts`, which `tsconfig.json` includes so `typecheck` sees the
+generated types. Secrets are set with `wrangler secret put NAME`.
 
 <!-- @if tanstack-query, shadcn, zustand, jotai, tanstack-table, motion -->
 ## Client add-ons
@@ -229,7 +233,7 @@ animate and hover states.
 <!-- @endif -->
 <!-- @endif -->
 
-<!-- @if cors, rate-limit, zod-validation, openapi, better-auth -->
+<!-- @if cors, zod-validation, openapi, better-auth -->
 ## Optional add-ons
 
 <!-- @if cors -->
@@ -239,17 +243,13 @@ Cross-origin middleware is enabled for the API. Workers use permissive same-orig
 defaults; `CORS_ORIGIN` is supported only by Node servers.
 <!-- @endif -->
 
-<!-- @if rate-limit -->
-### Rate limiting
-
-API requests are limited to 60 per minute per client using an in-memory store.
-<!-- @endif -->
-
 <!-- @if zod-validation -->
 ### Request validation
 
-`POST /api/validate` validates its JSON body with Zod and returns `400` with the
-issues when the payload is invalid.
+`POST /api/validate` validates its JSON body with Zod. An invalid payload returns
+`400` with `{ "error": "Invalid body", "issues": [...] }`, where `issues` is the
+Zod error list; a body that is not valid JSON returns `400` with
+`{ "error": "Invalid JSON body" }`.
 <!-- @endif -->
 
 <!-- @if openapi -->

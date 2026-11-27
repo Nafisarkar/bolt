@@ -18,7 +18,8 @@ __PM__ install
 __PM_RUN__ dev
 ```
 
-Wrangler serves the Worker at <http://localhost:__PORT__> (8787 by default).
+Wrangler serves the Worker at <http://localhost:__PORT__>; the port comes from
+`dev.port` in `wrangler.jsonc`.
 
 ## Endpoints
 
@@ -38,7 +39,9 @@ Wrangler serves the Worker at <http://localhost:__PORT__> (8787 by default).
 | GET | `/api/notes` | All rows from the D1 notes table |
 <!-- @endif -->
 
-Unknown routes return a JSON `404`, and unhandled errors return a JSON `500`.
+Unknown routes return a JSON `404`, unhandled errors return a JSON `500`, and a
+malformed JSON request body is answered with a JSON `400`
+(`{ "error": "Invalid JSON body" }`) instead of a plain-text error.
 
 ## Project structure
 
@@ -67,10 +70,10 @@ Unknown routes return a JSON `404`, and unhandled errors return a JSON `500`.
 └── .gitignore
 ```
 
-`src/index.ts` registers the routes and JSON `notFound`/`onError` handlers. The
-comment in the file shows how to add Worker binding types to the Hono generic.
-`wrangler.jsonc` sets the Worker name, points `main` at `src/index.ts`, pins the
-compatibility date, and enables observability.
+`src/index.ts` exports `Env` (the vars and bindings the Worker reads), registers the
+routes, and installs the JSON `notFound`/`onError` handlers. `wrangler.jsonc` sets the
+Worker name, points `main` at `src/index.ts`, pins the compatibility date, sets the
+local dev port and enables observability.
 
 ## Scripts
 
@@ -114,7 +117,11 @@ Add environment variables under `vars` and bindings such as KV namespaces in
 wrangler secret put NAME
 ```
 
-After changing bindings, run `__PM_RUN__ cf-typegen` to regenerate their types.
+After changing bindings, run `__PM_RUN__ cf-typegen` to regenerate their types. It
+writes `worker-configuration.d.ts`, which is git-ignored and included by
+`tsconfig.json`, so the generated types are available to `__PM_RUN__ typecheck`.
+List the vars and bindings the Worker reads in the `Env` interface in
+`src/index.ts` to type `c.env`.
 
 <!-- @if drizzle -->
 ## Database (D1)
@@ -151,27 +158,27 @@ migration, and apply it to both databases.
 __PM_RUN__ deploy
 ```
 
-<!-- @if cors, rate-limit, zod-validation, openapi, better-auth -->
+<!-- @if cors, zod-validation, openapi, better-auth -->
 ## Optional add-ons
 
 <!-- @if cors -->
 ### CORS
 
-Cross-origin middleware is enabled for the API. Workers use permissive same-origin
-defaults; `CORS_ORIGIN` is supported only by Node servers.
-<!-- @endif -->
-
-<!-- @if rate-limit -->
-### Rate limiting
-
-API requests are limited to 60 per minute per client using an in-memory store.
+Cross-origin middleware is enabled for `/api/*`. `CORS_ORIGIN` is read from the
+Worker environment, so add it as a `vars` entry in `wrangler.jsonc` (or in
+`.dev.vars` for local runs). It accepts a comma-separated allow-list; entries are
+trimmed and trailing slashes are stripped, e.g.
+`"CORS_ORIGIN": "https://app.example.com, https://staging.example.com/"`. When the
+list is empty or unset, every origin is allowed (`*`).
 <!-- @endif -->
 
 <!-- @if zod-validation -->
 ### Request validation
 
-`POST /api/validate` validates its JSON body with Zod and returns `400` with the
-issues when the payload is invalid.
+`POST /api/validate` validates its JSON body with Zod. An invalid payload returns
+`400` with `{ "error": "Invalid body", "issues": [...] }`, where `issues` is the
+Zod error list; a body that is not valid JSON returns `400` with
+`{ "error": "Invalid JSON body" }`.
 <!-- @endif -->
 
 <!-- @if openapi -->

@@ -48,12 +48,27 @@ function markdownCellCount(row: string): number {
   return cells.length;
 }
 
+/**
+ * A table is only a table when the second row is a delimiter row (`| --- |`).
+ * Without it Markdown renders the rows as paragraphs, so it is worth a problem.
+ */
+function isTableDelimiterRow(row: string): boolean {
+  const trimmed = row.trim();
+  if (!trimmed.startsWith("|")) return false;
+  const cells = trimmed.replace(/^\|/, "").replace(/\|$/, "").split("|");
+  return cells.every((cell) => /^\s*:?-+:?\s*$/.test(cell));
+}
+
 export function validateMarkdown(text: string): MarkdownProblem[] {
-  const lines = text.split("\n");
+  // Split on CRLF too: a lone "\n" split leaves the "\r" behind and every line
+  // would be reported as trailing whitespace.
+  const lines = text.split(/\r?\n/);
   const problems: MarkdownProblem[] = [];
   let inFence = false;
   let fenceStart = 0;
   let tableHeaderCells: number | null = null;
+  let tableHeaderLine = 0;
+  let tableDelimiterChecked = false;
   const headings = new Map<string, number>();
 
   const add = (line: number, message: string) => problems.push({ line: line + 1, message });
@@ -63,6 +78,7 @@ export function validateMarkdown(text: string): MarkdownProblem[] {
       if (!inFence) fenceStart = index;
       inFence = !inFence;
       tableHeaderCells = null;
+      tableDelimiterChecked = false;
       return;
     }
     if (inFence) return;
@@ -71,11 +87,24 @@ export function validateMarkdown(text: string): MarkdownProblem[] {
       const cellCount = markdownCellCount(line);
       if (tableHeaderCells === null) {
         tableHeaderCells = cellCount;
+        tableHeaderLine = index;
+        tableDelimiterChecked = false;
+      } else if (!tableDelimiterChecked) {
+        tableDelimiterChecked = true;
+        if (!isTableDelimiterRow(line)) {
+          add(
+            index,
+            `table header at line ${tableHeaderLine + 1} has no delimiter row (| --- |); rows render as paragraphs`,
+          );
+        } else if (cellCount !== tableHeaderCells) {
+          add(index, `table delimiter row has ${cellCount} cells; expected ${tableHeaderCells}`);
+        }
       } else if (cellCount !== tableHeaderCells) {
         add(index, `table row has ${cellCount} cells; expected ${tableHeaderCells}`);
       }
     } else {
       tableHeaderCells = null;
+      tableDelimiterChecked = false;
     }
 
     if (/^#{1,6}\s/.test(line)) {

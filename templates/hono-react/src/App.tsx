@@ -15,8 +15,8 @@ export default function App() {
       .then((response) =>
         response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`)),
       )
-      .then((data: Greeting) => {
-        if (!cancelled) setGreeting(data.message);
+      .then((data) => {
+        if (!cancelled) setGreeting((data as Greeting).message);
       })
       .catch(() => {
         if (!cancelled) setGreeting("API unavailable");

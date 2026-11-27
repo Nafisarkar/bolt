@@ -41,7 +41,8 @@ Or build a standalone executable:
 
 ```bash
 bun run build:bin        # dist/bolt.exe (Windows) or dist/bolt
-./dist/bolt list
+./dist/bolt list         # macOS / Linux
+dist\bolt.exe list       # Windows
 ```
 
 The binary looks for `templates/` next to itself and one level up; set
@@ -151,7 +152,10 @@ templates/
   hono-cloudflare/
   hono-react/
   express/
-  _shared/features/     biome, vitest, tailwind, drizzle
+  _shared/features/     one folder per add-on:
+                        better-auth, biome, cors, drizzle, jotai, motion,
+                        openapi, rate-limit, shadcn, tailwind, tanstack-query,
+                        tanstack-table, vitest, zod-validation, zustand
 test/                   bun test suites
 scripts/e2e.ts          end-to-end matrix: scaffold, install, check, test, build, smoke
 scripts/check-readme.ts structural checks for generated READMEs (fences, headings, tables)

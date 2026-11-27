@@ -18,7 +18,7 @@
   // @endif
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api", "/api/*"]
   }
   // API requests (/api/*) go to the Worker; everything else is served from the
   // built client with SPA fallback.

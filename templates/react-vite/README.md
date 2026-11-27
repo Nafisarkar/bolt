@@ -76,9 +76,11 @@ and `src/index.css` starts with `@import "tailwindcss";`. The demo card in
 <!-- @if vitest -->
 ## Testing
 
-Vitest runs in jsdom with `src/test/setup.ts` loaded. `src/App.test.tsx` renders
-`App` and asserts the heading. The Vite config stays test-free; Vitest reads
-`vitest.config.ts` instead.
+Vitest runs in jsdom with `src/test/setup.ts` loaded. Run the suite with
+`__PM_RUN__ test` — Vitest with the jsdom setup. Plain `bun test` starts Bun's
+built-in runner instead, which skips that setup, so assertions that touch
+`document` fail. `src/App.test.tsx` renders `App` and asserts the heading. The
+Vite config stays test-free; Vitest reads `vitest.config.ts` instead.
 <!-- @endif -->
 
 ## Production build

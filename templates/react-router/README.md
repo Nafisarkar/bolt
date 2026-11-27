@@ -107,8 +107,11 @@ plain CSS classes; the Home page adds a Tailwind-styled note.
 <!-- @if vitest -->
 ## Testing
 
-Vitest uses jsdom and `src/test/setup.ts`. Because pages rely on router context,
-`src/pages/Home.test.tsx` wraps the page in `MemoryRouter` and asserts the heading.
+Vitest uses jsdom and `src/test/setup.ts`. Run the suite with `__PM_RUN__ test` —
+Vitest with the jsdom setup. Plain `bun test` starts Bun's built-in runner
+instead, which skips that setup, so assertions that touch `document` fail. Because
+pages rely on router context, `src/pages/Home.test.tsx` wraps the page in
+`MemoryRouter` and asserts the heading.
 <!-- @endif -->
 
 ## Production build

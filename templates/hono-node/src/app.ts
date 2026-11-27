@@ -39,6 +39,18 @@ export const app = new OpenAPIHono();
 export const app = new Hono();
 // @endif
 
+// @if cors
+// CORS_ORIGIN accepts a comma-separated list; trailing slashes are stripped so
+// `http://localhost:5173/` still matches the browser's Origin header.
+const corsOrigins = (process.env.CORS_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter((origin) => origin.length > 0);
+
+// Registered before bodyLimit so that 413 responses also carry CORS headers.
+app.use("/api/*", cors({ origin: corsOrigins.length > 0 ? corsOrigins : "*" }));
+
+// @endif
 app.use(
   bodyLimit({
     maxSize: 100 * 1024,
@@ -47,9 +59,6 @@ app.use(
 );
 app.use(logger());
 
-// @if cors
-app.use("/api/*", cors({ origin: process.env.CORS_ORIGIN ?? "*" }));
-// @endif
 // @if rate-limit
 app.use(
   "/api/*",
@@ -64,6 +73,7 @@ app.use(
         return "anonymous";
       }
     },
+    handler: (c) => c.json({ error: "Too many requests" }, 429),
   }),
 );
 // @endif
@@ -91,10 +101,18 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 // @if zod-validation
 const validateSchema = z.object({ message: z.string().min(1) });
 
-app.post("/api/validate", zValidator("json", validateSchema), (c) => {
-  const { message } = c.req.valid("json");
-  return c.json({ valid: true, message });
-});
+app.post(
+  "/api/validate",
+  zValidator("json", validateSchema, (result, c) => {
+    if (!result.success) {
+      return c.json({ error: "Invalid body", issues: result.error.issues }, 400);
+    }
+  }),
+  (c) => {
+    const { message } = c.req.valid("json");
+    return c.json({ valid: true, message });
+  },
+);
 // @endif
 
 // @if openapi
@@ -126,7 +144,16 @@ app.get("/api/notes", async (c) => c.json(await db.select().from(notes).all()));
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
 app.onError((error, c) => {
-  if (error instanceof SyntaxError || (error instanceof HTTPException && error.status === 400)) {
+  if (error instanceof HTTPException) {
+    if (error.status === 400 && /malformed json/i.test(error.message)) {
+      return c.json({ error: "Invalid JSON body" }, 400);
+    }
+
+    // Keep the exception's own status, body and headers (401, 403, 404, 422, ...).
+    return error.getResponse();
+  }
+
+  if (error instanceof SyntaxError) {
     return c.json({ error: "Invalid JSON body" }, 400);
   }
 

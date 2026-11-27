@@ -30,10 +30,6 @@ save.
 <!-- @if zod-validation -->
 | POST | `/api/validate` | Zod-validated body echo |
 <!-- @endif -->
-<!-- @if openapi -->
-| GET | `/api/items` | Documented sample route |
-| GET | `/api/doc` | OpenAPI 3.1 document |
-<!-- @endif -->
 <!-- @if better-auth -->
 | GET, POST | `/api/auth/*` | Better Auth endpoints |
 <!-- @endif -->
@@ -41,9 +37,12 @@ save.
 | GET | `/api/notes` | All rows from the notes table |
 <!-- @endif -->
 
-`src/app.ts` enables JSON body parsing, registers the routes, returns a JSON `404`
-for unknown routes, and ends with an error handler that logs and replies with a
-generic `500`. Express 5 forwards rejected async handlers to that error handler.
+`src/app.ts` wires middleware in order: CORS, the `/api` rate limiter, the
+Better Auth mount (above `express.json()` so auth keeps the raw body), then JSON
+body parsing, then the routes. Unknown routes get a JSON `404`; the trailing error
+handler returns JSON `400` for malformed JSON, JSON `413` for bodies over 100 kB,
+and logs unexpected errors before replying with a generic JSON `500`. Express 5
+forwards rejected async handlers to that error handler.
 
 ## Project structure
 
@@ -147,34 +146,36 @@ import the table and the shared `db` client in `src/app.ts` to expose routes for
 `__PM_RUN__ build` bundles the server to `dist/index.js` with Node as the target. Run
 it with `node dist/index.js` (or `bun dist/index.js`) with `PORT` set as needed.
 
-<!-- @if cors, rate-limit, zod-validation, openapi, better-auth -->
+<!-- @if cors, rate-limit, zod-validation, better-auth -->
 ## Optional add-ons
 
 <!-- @if cors -->
 ### CORS
 
-Cross-origin middleware is enabled for the API. Workers use permissive same-origin
-defaults; `CORS_ORIGIN` is supported only by Node servers.
+App-wide CORS middleware runs first, ahead of the rate limiter, auth mounting and
+body parsing, so preflight requests (including `/api/auth/*` when Better Auth is
+enabled) succeed and every response (including `413` and `429`) carries the CORS
+headers. `CORS_ORIGIN` accepts a comma-separated allow-list; entries are trimmed and
+trailing slashes are ignored, so
+`CORS_ORIGIN=http://localhost:5173/, https://app.example` works as expected. With no
+`CORS_ORIGIN` every origin is reflected, so no request ever receives a comma-joined
+`Access-Control-Allow-Origin` value.
 <!-- @endif -->
 
 <!-- @if rate-limit -->
 ### Rate limiting
 
-API requests are limited to 60 per minute per client using an in-memory store.
+`/api` requests — including `/api/auth/*` — are limited to 60 per minute per client
+using an in-memory store. Throttled requests get `429` with a JSON body
+`{ "error": "Too many requests" }` plus the standard `RateLimit`,
+`RateLimit-Policy` and `Retry-After` headers.
 <!-- @endif -->
 
 <!-- @if zod-validation -->
 ### Request validation
 
-`POST /api/validate` validates its JSON body with Zod and returns `400` with the
-issues when the payload is invalid.
-<!-- @endif -->
-
-<!-- @if openapi -->
-### OpenAPI
-
-Routes built with `@hono/zod-openapi`. The generated specification is served at
-`/api/doc`; `GET /api/items` is a documented sample route.
+`POST /api/validate` validates its JSON body with Zod and returns `400` with
+`{ "error": "Invalid body", "issues": [...] }` when the payload is invalid.
 <!-- @endif -->
 
 <!-- @if better-auth -->
